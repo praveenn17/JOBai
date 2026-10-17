@@ -252,7 +252,13 @@ Start directly with the candidate's name.`;
     const improvedResumeText = await generateText(prompt);
 
     const [pdfPath, docxPath] = await Promise.all([
-      generateTailoredResumePDF(improvedResumeText, req.user.id).catch(err => {
+      generateTailoredResumePDF(improvedResumeText, req.user.id, {
+        linkedin_url:  profile?.linkedin_url  || '',
+        github_url:    profile?.github_url    || '',
+        portfolio_url: profile?.portfolio_url || '',
+        email:         profile?.email         || '',
+        phone:         profile?.alternate_phone || profile?.phone || '',
+      }).catch(err => {
         logger.error('Resume Analyzer: PDF generation failed', { error: err.message });
         return null;
       }),

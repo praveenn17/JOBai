@@ -160,7 +160,13 @@ Return ONLY the rewritten resume text. No commentary, no markdown formatting, no
 
     // Generate PDF and DOCX in parallel
     const [pdfPath, docxPath] = await Promise.all([
-      generateTailoredResumePDF(tailoredText, req.user.id).catch(err => {
+      generateTailoredResumePDF(tailoredText, req.user.id, {
+        linkedin_url:  profile?.linkedin_url  || '',
+        github_url:    profile?.github_url    || '',
+        portfolio_url: profile?.portfolio_url || '',
+        email:         profile?.email         || '',
+        phone:         profile?.alternate_phone || profile?.phone || '',
+      }).catch(err => {
         logger.error('Resume Tailor: PDF generation failed', { error: err.message });
         return null;
       }),

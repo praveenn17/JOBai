@@ -238,7 +238,14 @@ cron.schedule('*/30 * * * *', async () => {
 
             // Tailor resume directly (no HTTP)
             const tailoredText = await tailorResume(resume.parsed_text, job.description, job.title);
-            const pdfPath  = await generateResumePDF(tailoredText, `queue_${job.id.slice(0,8)}`).catch(() => null);
+            const queueProfile = db.prepare('SELECT * FROM user_profiles WHERE user_id = ?').get(user_id) || {};
+            const pdfPath  = await generateResumePDF(tailoredText, `queue_${job.id.slice(0,8)}`, {
+              linkedin_url:  queueProfile.linkedin_url  || '',
+              github_url:    queueProfile.github_url    || '',
+              portfolio_url: queueProfile.portfolio_url || '',
+              email:         queueProfile.email         || '',
+              phone:         queueProfile.alternate_phone || queueProfile.phone || '',
+            }).catch(() => null);
             const docxPath = await generateDocxFromText(tailoredText, `queue_${job.id.slice(0,8)}`).catch(() => null);
 
             const appId = uuidv4();

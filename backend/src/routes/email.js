@@ -95,6 +95,7 @@ router.post('/generate', authMiddleware, async (req, res) => {
       existingSubjectsUsed: recentSubjects,
       strategyHints,               // ← AI-learned improvements
       personalizationType,
+      recipientEmail: recipient_email,
     });
 
     // Generate resume variant (changes every 10 emails)
@@ -124,11 +125,11 @@ router.post('/generate', authMiddleware, async (req, res) => {
     const emailAppId = uuidv4();
     db.prepare(`
       INSERT INTO email_applications
-        (id, user_id, company_name, role, recipient_email, subject, body, cover_letter, resume_path, status)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft')
+        (id, user_id, company_name, role, recipient_email, subject, body, cover_letter, resume_path, cover_letter_path, status)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft')
     `).run(emailAppId, req.user.id, company_name, role, recipient_email,
            generated.subject, generated.email_body, generated.cover_letter,
-           resumePdfPath || resumeDocxPath);
+           resumePdfPath || resumeDocxPath, coverLetterPdfPath || null);
 
     // Step 1: Record full email data for self-improvement tracking
     const emailPerfId = recordEmailSent({
@@ -183,12 +184,42 @@ router.post('/:id/send', authMiddleware, async (req, res) => {
       });
     }
 
+    // ── Cover-letter attachment decision ─────────────────────────────────
+    const { attach_cover_letter, cover_letter_text } = req.body;
+    // Default to attaching (backwards-compatible with history-list sends)
+    const shouldAttach = attach_cover_letter !== false;
+
+    let finalCoverLetterPath = null;
+    if (shouldAttach) {
+      if (cover_letter_text && cover_letter_text.trim()) {
+        // User edited the cover letter — regenerate PDF from updated text
+        try {
+          const db2 = getDb();
+          const user = db2.prepare('SELECT name FROM users WHERE id = ?').get(req.user.id);
+          finalCoverLetterPath = await generateCoverLetterPDF(
+            cover_letter_text,
+            user?.name || '',
+            emailApp.company_name,
+            emailApp.role
+          );
+          logger.info('Cover letter PDF regenerated from edited text', { path: finalCoverLetterPath });
+        } catch (e) {
+          logger.warn('Failed to regenerate cover letter PDF, falling back to stored path', { error: e.message });
+          finalCoverLetterPath = emailApp.cover_letter_path || null;
+        }
+      } else {
+        // No edited text — use whatever was stored at generation time
+        finalCoverLetterPath = emailApp.cover_letter_path || null;
+      }
+    }
+    // If shouldAttach === false: finalCoverLetterPath stays null → not attached
+
     const result = await sendJobApplication({
       to: emailApp.recipient_email,
       subject: emailApp.subject,
       htmlBody: emailApp.body,
       resumePath: emailApp.resume_path,
-      coverLetterPath: emailApp.cover_letter_pdf,
+      coverLetterPath: finalCoverLetterPath,
     });
 
     db.prepare('UPDATE email_applications SET status = ?, sent_at = CURRENT_TIMESTAMP WHERE id = ? AND user_id = ?')

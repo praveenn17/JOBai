@@ -146,7 +146,7 @@ router.post('/start', authMiddleware, async (req, res) => {
       return res.status(400).json({ error: 'No active resume found. Upload your resume first.' });
     }
 
-    const { userContext: baseUserContext } = getUserFullContext(req.user.id, resume);
+    const { profile, userContext: baseUserContext } = getUserFullContext(req.user.id, resume);
     let userContext = baseUserContext;
 
     if (user_answers && Object.keys(user_answers).length > 0) {
@@ -162,7 +162,13 @@ router.post('/start', authMiddleware, async (req, res) => {
     const tailoredDocxPath = await generateDocxFromText(tailoredText, baseName);
     let tailoredPdfPath = null;
     try {
-      tailoredPdfPath = await generateResumePDF(tailoredText, baseName);
+      tailoredPdfPath = await generateResumePDF(tailoredText, baseName, {
+        linkedin_url:  profile?.linkedin_url  || '',
+        github_url:    profile?.github_url    || '',
+        portfolio_url: profile?.portfolio_url || '',
+        email:         profile?.email         || '',
+        phone:         profile?.alternate_phone || profile?.phone || '',
+      });
     } catch (pdfErr) {
       logger.warn('PDF generation failed, will use DOCX only', { error: pdfErr.message });
     }

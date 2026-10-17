@@ -215,7 +215,13 @@ No JSON. No explanation. No preamble.`;
     const resumeText = await generateText(prompt);
 
     const [pdfPath, docxPath] = await Promise.all([
-      generateTailoredResumePDF(resumeText, req.user.id).catch(err => {
+      generateTailoredResumePDF(resumeText, req.user.id, {
+        linkedin_url:  profile?.linkedin_url  || '',
+        github_url:    profile?.github_url    || '',
+        portfolio_url: profile?.portfolio_url || '',
+        email:         profile?.email         || '',
+        phone:         profile?.alternate_phone || profile?.phone || '',
+      }).catch(err => {
         logger.error('Resume Builder: PDF generation failed', { error: err.message });
         return null;
       }),

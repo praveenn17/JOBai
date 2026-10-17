@@ -27,6 +27,10 @@ export default function EmailApply() {
   const [editing, setEditing] = useState(false);
   const [outcomes, setOutcomes] = useState({});
   const [submittingOutcome, setSubmittingOutcome] = useState({});
+  // Cover-letter confirm/edit state
+  const [attachCoverLetter, setAttachCoverLetter] = useState(true);
+  const [coverLetterText, setCoverLetterText] = useState('');
+  const [coverLetterOpen, setCoverLetterOpen] = useState(false);
   const toast = useToast();
   const navigate = useNavigate();
 
@@ -49,6 +53,10 @@ export default function EmailApply() {
     try {
       const r = await api.post(ENDPOINTS.email.generate, form);
       setGenerated(r.data);
+      // Seed editable cover letter text and reset panel state
+      setCoverLetterText(r.data.cover_letter || '');
+      setAttachCoverLetter(true);
+      setCoverLetterOpen(false);
       toast.success(`Email generated (Template #${(r.data.template_used ?? 0) + 1}, Resume Variant #${(r.data.resume_variant ?? 0) + 1}). Review and send below.`);
     } catch (err) {
       if (err.response?.status === 429) {
@@ -70,7 +78,16 @@ export default function EmailApply() {
   const send = async (id) => {
     setSending(s => ({ ...s, [id]: true }));
     try {
-      const r = await api.post(buildUrl(ENDPOINTS.email.send, { id }));
+      // For the freshly-generated email (shown in preview), pass cover-letter decision.
+      // For history-list sends, omit — backend defaults to attaching whatever is stored.
+      const isGeneratedEmail = generated && generated.email_app_id === id;
+      const body = isGeneratedEmail
+        ? {
+            attach_cover_letter: attachCoverLetter,
+            cover_letter_text: attachCoverLetter ? coverLetterText : undefined,
+          }
+        : {};
+      const r = await api.post(buildUrl(ENDPOINTS.email.send, { id }), body);
       if (r.data.queued) {
         const resetTime = new Date(r.data.resetAt).toLocaleTimeString(
           [], { hour: '2-digit', minute: '2-digit' }
@@ -222,14 +239,69 @@ export default function EmailApply() {
             }
           </div>
 
-          {/* Cover Letter */}
-          <div>
-            <p style={{ fontSize: 11, color: '#475569', fontWeight: 700, textTransform: 'uppercase', marginBottom: 8 }}>Cover Letter (will be attached as PDF)</p>
-            {editing
-              ? <textarea value={generated.cover_letter} onChange={e => setGenerated(g => ({ ...g, cover_letter: e.target.value }))}
-                  style={{ width: '100%', minHeight: 180, background: '#111827', border: '1px solid #1e2d47', borderRadius: 8, padding: '10px 12px', color: '#e2e8f0', fontSize: 13, fontFamily: 'Space Mono,monospace', outline: 'none', resize: 'vertical' }} />
-              : <pre style={{ background: '#111827', border: '1px solid #1e2d47', borderRadius: 8, padding: '14px 16px', fontSize: 12, color: '#94a3b8', whiteSpace: 'pre-wrap', fontFamily: 'Space Mono,monospace' }}>{generated.cover_letter}</pre>
-            }
+          {/* Cover Letter — confirm/edit panel */}
+          <div style={{ marginTop: 20, border: '1px solid #1e2d47', borderRadius: 10, padding: 16 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+              <span style={{ fontWeight: 700, color: '#e2e8f0', fontSize: 14 }}>📄 Cover Letter</span>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button
+                  onClick={() => setAttachCoverLetter(true)}
+                  style={{
+                    padding: '6px 14px', borderRadius: 6, fontSize: 13,
+                    border: 'none', cursor: 'pointer',
+                    background: attachCoverLetter ? '#2563eb' : '#1e2d47',
+                    color: attachCoverLetter ? '#fff' : '#64748b',
+                    fontWeight: attachCoverLetter ? 700 : 400,
+                    fontFamily: 'inherit',
+                  }}>
+                  ✓ Attach as PDF
+                </button>
+                <button
+                  onClick={() => setAttachCoverLetter(false)}
+                  style={{
+                    padding: '6px 14px', borderRadius: 6, fontSize: 13,
+                    border: 'none', cursor: 'pointer',
+                    background: !attachCoverLetter ? '#ef4444' : '#1e2d47',
+                    color: !attachCoverLetter ? '#fff' : '#64748b',
+                    fontWeight: !attachCoverLetter ? 700 : 400,
+                    fontFamily: 'inherit',
+                  }}>
+                  ✗ Don't Attach
+                </button>
+              </div>
+            </div>
+
+            <button
+              onClick={() => setCoverLetterOpen(o => !o)}
+              style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#60a5fa', fontSize: 13, padding: 0, marginBottom: 8, fontFamily: 'inherit' }}>
+              {coverLetterOpen ? '▲ Hide cover letter' : '▼ View / Edit cover letter'}
+            </button>
+
+            {coverLetterOpen && (
+              <textarea
+                value={coverLetterText}
+                onChange={e => setCoverLetterText(e.target.value)}
+                rows={10}
+                style={{
+                  width: '100%', background: '#111827', color: '#e2e8f0',
+                  border: '1px solid #1e2d47', borderRadius: 8,
+                  padding: '12px 14px', fontSize: 13, lineHeight: 1.7,
+                  fontFamily: 'inherit', resize: 'vertical', boxSizing: 'border-box',
+                  outline: 'none',
+                }}
+              />
+            )}
+
+            {attachCoverLetter && (
+              <p style={{ fontSize: 12, color: '#475569', marginTop: 8 }}>
+                Cover letter will be attached as a PDF alongside your resume.
+              </p>
+            )}
+            {!attachCoverLetter && (
+              <p style={{ fontSize: 12, color: '#ef4444', marginTop: 8 }}>
+                Cover letter will NOT be attached.
+              </p>
+            )}
           </div>
         </Card>
       )}

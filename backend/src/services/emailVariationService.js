@@ -63,7 +63,8 @@ const SUBJECT_TEMPLATES = [
 async function generateVariedEmail({
   resumeText, companyName, role, companyInfo, personality,
   templateIndex, subjectVariant, existingSubjectsUsed = [],
-  strategyHints = null, personalizationType = 'company_mention'
+  strategyHints = null, personalizationType = 'company_mention',
+  recipientEmail = ''
 }) {
   const template = EMAIL_TEMPLATES[templateIndex % EMAIL_TEMPLATES.length];
 
@@ -109,37 +110,70 @@ LEARNED STRATEGY (apply these insights from past performance):
   };
   const tone = toneMap[personality] || toneMap[defaultPersonality] || toneMap.formal_confident;
 
-  const prompt = `You are writing a cold email job application. Write a UNIQUE email that will NOT be caught by spam filters.
+  const prompt = `You are an elite career coach and copywriter who has helped 10,000+ candidates land roles at top companies. Write a cold outreach email that gets RESPONSES.
+
+CANDIDATE PROFILE:
+${resumeText.substring(0, 1500)}
+
+TARGET: ${role} position at ${companyName}
+RECIPIENT EMAIL: ${recipientEmail || ''}
+${companyInfo ? `COMPANY CONTEXT: ${companyInfo}` : ''}
 
 TEMPLATE STYLE: ${template.style}
-OPENING STRATEGY: ${template.opening}
-CLOSING STRATEGY: ${template.closing}
 TONE: ${tone}
-PERSONALIZATION APPROACH: ${personalizationGuide}
+PERSONALIZATION: ${personalizationGuide}
 
 ${strategySection}
 
-CANDIDATE RESUME:
-${resumeText.substring(0, 2000)}
+THE EMAIL MUST:
+1. SUBJECT LINE — Pattern interrupt. NOT "Application for ${role}". Instead use one of:
+   - A specific observation about the company
+   - A result/metric from candidate's work
+   - A genuine question
+   - A mutual connection angle
+   Examples: "40% efficiency gain — relevant for ${companyName}?" or "Quick question about ${companyName}'s ML roadmap"
 
-TARGET: ${role} at ${companyName}
-COMPANY CONTEXT: ${companyInfo || 'Research the company and reference something specific'}
+2. OPENING LINE — Must NOT start with "I" or "My name is" or "I am writing to". Start with:
+   - A specific achievement: "When I reduced billing processing time by 40% at JBVNL..."
+   - A genuine company observation: "After reading about ${companyName}'s recent [X]..."
+   - A bold claim: "Most ${role} applications look the same. Mine doesn't."
 
-STRICT ANTI-SPAM RULES:
-- Do NOT use these phrases: ${BANNED_PHRASES.join(', ')}
-- Do NOT use identical sentence structures from previous emails
-- MUST include: candidate's name, a specific skill, the exact role name, company name
-- Subject line already chosen: "${subject}" — do NOT put subject in body
-- Keep email under 200 words
-- Natural, human writing — not AI-sounding
-- No bullet points in email body (prose only)
+3. VALUE PARAGRAPH — ONE specific, quantified achievement from the candidate's background that directly maps to what ${companyName} needs for this ${role}.
+   Be SPECIFIC. Name technologies. Name outcomes.
+   Do NOT use vague phrases like "passionate about" or "strong background in".
+
+4. CONNECTION PARAGRAPH — ONE sentence connecting their specific background to ${companyName}'s specific needs.
+   Reference something real about the company if companyInfo is provided. If not, reference the industry challenge this role solves.
+
+5. CTA (Call to Action) — Specific, low-friction ask:
+   "Would a 15-minute call this week work?" or "Could I send over a quick 2-min demo?"
+   NOT "Please consider my application."
+
+6. SIGNATURE — Professional: Name, brief title, phone
+
+LENGTH: 100-150 words MAX for email body. Short = better.
+Hiring managers read 500+ emails. Get to the point.
+
+BANNED PHRASES (do not use ANY of these):
+"I am passionate about", "team player", "hardworking", "results-driven",
+"I believe I would be a great fit", "please find attached", "to whom it may concern",
+"I am writing to express my interest", "I would love the opportunity",
+"dynamic", "innovative", "synergy"
+
+COVER LETTER:
+Write a separate cover letter (250-350 words, 3 paragraphs):
+P1: Hook — start with the most impressive achievement. Make them want to read more.
+P2: Evidence — 2-3 specific accomplishments with numbers/outcomes that prove you can do THIS job.
+    Reference technologies used, scale achieved, problems solved.
+P3: Why them — genuine, specific reason for THIS company (not generic). End with confident CTA.
 
 Return ONLY valid JSON (no markdown):
 {
-  "subject": "${subject}",
-  "email_body": "<email body as HTML with <p> tags only, under 200 words>",
-  "cover_letter": "<3-paragraph cover letter, plain text, varied from previous versions>"
+  "subject": "compelling subject line",
+  "email_body": "<p>email body as HTML paragraphs, 100-150 words, NO filler phrases</p>",
+  "cover_letter": "full cover letter plain text, 250-350 words, 3 paragraphs"
 }`;
+
 
   try {
     const rawText = await generateContent(prompt);

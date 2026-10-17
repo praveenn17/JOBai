@@ -727,7 +727,17 @@ const MIGRATIONS = [
       `);
     },
   },
+  {
+    id: '011_email_cover_letter_path',
+    up(d) {
+      const cols = d.prepare('PRAGMA table_info(email_applications)').all();
+      if (!cols.find(c => c.name === 'cover_letter_path')) {
+        d.prepare('ALTER TABLE email_applications ADD COLUMN cover_letter_path TEXT').run();
+      }
+    },
+  },
 ];
+
 
 function runMigrations(database) {
   database.exec(`
