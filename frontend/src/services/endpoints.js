@@ -49,13 +49,16 @@ export const ENDPOINTS = {
 
   // ── Jobs ─────────────────────────────────────────────────────────────────
   jobs: {
-    analyze:        '/jobs/analyze',              // POST  { jobs: [{ title, description, apply_url, company }] }
-    list:           '/jobs',                      // GET   ?status=pending|approved|rejected&limit=50&offset=0
-    tailor:         '/jobs/:id/tailor',           // POST  → { tailored_resume_text, pdf_url, docx_url }
-    reject:         '/jobs/:id/reject',           // POST  → { message }
-    discover:       '/jobs/discover',             // POST  (manual trigger AI discovery now)
-    discoveredList: '/jobs/discovered',           // GET   ?status=pending → { jobs, pending_count }
-    discoveredAct:  '/jobs/discovered/:id/action',// POST  { action: 'apply'|'reject' }
+    analyze:             '/jobs/analyze',               // POST  { jobs: [{ title, description, apply_url, company }] }
+    list:                '/jobs',                       // GET   ?status=pending|approved|rejected&limit=50&offset=0
+    tailor:              '/jobs/:id/tailor',            // POST  → { tailored_resume_text, pdf_url, docx_url }
+    reject:              '/jobs/:id/reject',            // POST  → { message }
+    discover:            '/jobs/discover',              // POST  (manual trigger AI discovery now)
+    discoveredList:      '/jobs/discovered',            // GET   ?status=pending → { jobs, pending_count }
+    discoveredAct:       '/jobs/discovered/:id/action', // POST  { action: 'apply'|'reject' }
+    discoveredRejected:  '/jobs/discovered/rejected-list', // GET → { jobs }
+    discoveredRestore:   '/jobs/discovered/:id/restore',   // POST → { message }
+    getOne:              '/jobs/:id',                   // GET  → { job }
   },
 
   // ── Applications ─────────────────────────────────────────────────────────

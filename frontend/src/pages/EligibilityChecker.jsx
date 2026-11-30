@@ -13,7 +13,7 @@ const S = {
     maxWidth: 780,
     margin: '0 auto',
     padding: '8px 0 40px',
-    fontFamily: 'Inter, sans-serif',
+    fontFamily: 'var(--font-sans)',
   },
   header: {
     marginBottom: 32,
@@ -22,69 +22,70 @@ const S = {
     display: 'inline-flex',
     alignItems: 'center',
     gap: 6,
-    background: 'linear-gradient(135deg,rgba(37,99,235,0.18),rgba(124,58,237,0.18))',
-    border: '1px solid rgba(124,58,237,0.35)',
+    background: 'var(--accent-subtle)',
+    border: '1px solid rgba(37,99,235,0.2)',
     borderRadius: 20,
     padding: '4px 14px',
     fontSize: 12,
-    color: '#a78bfa',
+    color: 'var(--accent)',
     fontWeight: 600,
     marginBottom: 14,
   },
   title: {
     fontSize: 28,
     fontWeight: 800,
-    color: '#f1f5f9',
+    color: 'var(--text-primary)',
     margin: 0,
     lineHeight: 1.25,
   },
   subtitle: {
-    color: '#64748b',
+    color: 'var(--text-secondary)',
     fontSize: 14,
     marginTop: 8,
   },
   card: {
-    background: '#0d1117',
-    border: '1px solid #1a2236',
+    background: 'var(--surface)',
+    border: '1px solid var(--border)',
     borderRadius: 14,
     padding: 28,
     marginBottom: 20,
+    boxShadow: 'var(--shadow-sm)',
   },
   label: {
     display: 'block',
     fontSize: 13,
     fontWeight: 600,
-    color: '#94a3b8',
+    color: 'var(--text-secondary)',
     marginBottom: 8,
     letterSpacing: '0.04em',
     textTransform: 'uppercase',
   },
   input: {
     width: '100%',
-    background: '#090c10',
-    border: '1px solid #1a2236',
+    background: 'var(--surface)',
+    border: '1px solid var(--border)',
     borderRadius: 8,
-    color: '#f1f5f9',
+    color: 'var(--text-primary)',
     fontSize: 14,
     padding: '12px 14px',
     outline: 'none',
     boxSizing: 'border-box',
     transition: 'border-color 0.15s',
-    fontFamily: 'Inter, sans-serif',
+    fontFamily: 'var(--font-sans)',
   },
   textarea: {
     width: '100%',
     minHeight: 180,
     resize: 'vertical',
-    background: '#090c10',
-    border: '1px solid #1a2236',
+    background: 'var(--surface)',
+    border: '1px solid var(--border)',
     borderRadius: 8,
-    color: '#f1f5f9',
+    color: 'var(--text-primary)',
     fontSize: 13,
     padding: '12px 14px',
     outline: 'none',
     boxSizing: 'border-box',
-    fontFamily: 'monospace',
+    fontFamily: 'var(--font-mono)',
     lineHeight: 1.6,
   },
   btn: (variant = 'primary') => ({
@@ -92,34 +93,35 @@ const S = {
     alignItems: 'center',
     gap: 8,
     padding: '12px 24px',
-    borderRadius: 9,
+    borderRadius: 8,
     border: 'none',
     cursor: 'pointer',
     fontSize: 14,
     fontWeight: 700,
-    fontFamily: 'Inter, sans-serif',
+    fontFamily: 'var(--font-sans)',
     transition: 'all 0.2s',
     ...(variant === 'primary'
       ? {
-          background: 'linear-gradient(135deg,#2563eb,#7c3aed)',
+          background: 'var(--accent)',
           color: '#fff',
-          boxShadow: '0 4px 16px rgba(124,58,237,0.3)',
+          boxShadow: 'var(--shadow-sm)',
         }
       : variant === 'ghost'
       ? {
-          background: 'transparent',
-          color: '#64748b',
-          border: '1px solid #1a2236',
+          background: 'var(--surface)',
+          color: 'var(--text-secondary)',
+          border: '1px solid var(--border)',
+          boxShadow: 'var(--shadow-xs)',
         }
       : {
-          background: 'rgba(37,99,235,0.12)',
-          color: '#60a5fa',
-          border: '1px solid rgba(37,99,235,0.3)',
+          background: 'var(--accent-subtle)',
+          color: 'var(--accent)',
+          border: '1px solid rgba(37,99,235,0.2)',
         }),
   }),
   questionCard: {
-    background: '#090c10',
-    border: '1px solid #1e2d40',
+    background: 'var(--bg-alt)',
+    border: '1px solid var(--border)',
     borderRadius: 12,
     padding: 24,
     marginBottom: 20,
@@ -127,13 +129,13 @@ const S = {
   qText: {
     fontSize: 16,
     fontWeight: 600,
-    color: '#e2e8f0',
+    color: 'var(--text-primary)',
     marginBottom: 18,
     lineHeight: 1.5,
   },
   progress: {
     height: 4,
-    background: '#1a2236',
+    background: 'var(--border)',
     borderRadius: 2,
     marginBottom: 28,
     overflow: 'hidden',
@@ -141,21 +143,21 @@ const S = {
   progressFill: (pct) => ({
     height: '100%',
     width: `${pct}%`,
-    background: 'linear-gradient(90deg,#2563eb,#7c3aed)',
+    background: 'linear-gradient(90deg, var(--accent), #7c3aed)',
     borderRadius: 2,
     transition: 'width 0.4s ease',
   }),
   answerInput: {
     width: '100%',
-    background: '#0d1117',
-    border: '1px solid #1a2236',
+    background: 'var(--surface)',
+    border: '1px solid var(--border)',
     borderRadius: 8,
-    color: '#f1f5f9',
+    color: 'var(--text-primary)',
     fontSize: 14,
     padding: '12px 14px',
     outline: 'none',
     boxSizing: 'border-box',
-    fontFamily: 'Inter, sans-serif',
+    fontFamily: 'var(--font-sans)',
   },
   verdictCard: (verdict) => {
     const map = {
@@ -175,18 +177,18 @@ const S = {
   },
   verdictLabel: (verdict) => {
     const map = {
-      'Eligible':        '#22c55e',
-      'Likely Eligible': '#4ade80',
-      'Borderline':      '#fbbf24',
-      'Not Eligible':    '#f87171',
+      'Eligible':        '#15803d',
+      'Likely Eligible': '#16a34a',
+      'Borderline':      '#b45309',
+      'Not Eligible':    '#b91c1c',
     };
-    return { color: map[verdict] || '#fbbf24', fontSize: 22, fontWeight: 800 };
+    return { color: map[verdict] || '#b45309', fontSize: 22, fontWeight: 800 };
   },
   scoreRing: (score) => ({
     width: 72,
     height: 72,
     borderRadius: '50%',
-    background: `conic-gradient(#7c3aed ${score * 3.6}deg, #1a2236 0deg)`,
+    background: `conic-gradient(var(--accent) ${score * 3.6}deg, var(--border) 0deg)`,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -196,20 +198,20 @@ const S = {
     width: 54,
     height: 54,
     borderRadius: '50%',
-    background: '#090c10',
+    background: 'var(--surface)',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
     fontSize: 15,
     fontWeight: 800,
-    color: '#f1f5f9',
+    color: 'var(--text-primary)',
   },
   breakdownItem: (met) => ({
     display: 'flex',
     alignItems: 'flex-start',
     gap: 10,
     padding: '10px 0',
-    borderBottom: '1px solid #0f172a',
+    borderBottom: '1px solid var(--border)',
   }),
 };
 
@@ -328,8 +330,8 @@ export default function EligibilityChecker() {
               placeholder="e.g. Data Engineer"
               value={jobTitle}
               onChange={e => setJobTitle(e.target.value)}
-              onFocus={e => (e.target.style.borderColor = '#2563eb')}
-              onBlur={e => (e.target.style.borderColor = '#1a2236')}
+              onFocus={e => (e.target.style.borderColor = 'var(--accent)')}
+              onBlur={e => (e.target.style.borderColor = 'var(--border)')}
             />
           </div>
           <div style={{ marginBottom: 24 }}>
@@ -339,8 +341,8 @@ export default function EligibilityChecker() {
               placeholder="Paste the full job description here…"
               value={jobDescription}
               onChange={e => setJobDescription(e.target.value)}
-              onFocus={e => (e.target.style.borderColor = '#2563eb')}
-              onBlur={e => (e.target.style.borderColor = '#1a2236')}
+              onFocus={e => (e.target.style.borderColor = 'var(--accent)')}
+              onBlur={e => (e.target.style.borderColor = 'var(--border)')}
             />
           </div>
           <button style={S.btn('primary')} onClick={handleStart}>
@@ -356,14 +358,14 @@ export default function EligibilityChecker() {
         <div style={{ ...S.card, textAlign: 'center', padding: 60 }}>
           <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
             width: 64, height: 64, borderRadius: '50%',
-            background: 'linear-gradient(135deg,rgba(37,99,235,0.2),rgba(124,58,237,0.2))',
+            background: 'var(--accent-subtle)',
             marginBottom: 20, animation: 'spin 1.2s linear infinite' }}>
-            <Loader size={28} color="#7c3aed" />
+            <Loader size={28} color="var(--accent)" />
           </div>
-          <div style={{ fontSize: 16, fontWeight: 700, color: '#f1f5f9', marginBottom: 8 }}>
+          <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 8 }}>
             Generating questions…
           </div>
-          <div style={{ fontSize: 13, color: '#475569' }}>
+          <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
             Gemini is reading the job description and preparing 5 targeted questions.
           </div>
           <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
@@ -375,10 +377,10 @@ export default function EligibilityChecker() {
         <div style={S.card}>
           {/* Progress */}
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-            <span style={{ fontSize: 12, color: '#64748b' }}>
+            <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
               Question {questionNumber} of {totalQuestions}
             </span>
-            <span style={{ fontSize: 12, color: '#7c3aed', fontWeight: 600 }}>
+            <span style={{ fontSize: 12, color: 'var(--accent)', fontWeight: 600 }}>
               {Math.round(progressPct)}% complete
             </span>
           </div>
@@ -387,13 +389,13 @@ export default function EligibilityChecker() {
           <div style={S.questionCard}>
             <div style={S.qText}>{currentQuestion}</div>
             <textarea
-              style={{ ...S.answerInput, minHeight: 90, resize: 'vertical', fontFamily: 'Inter, sans-serif' }}
+              style={{ ...S.answerInput, minHeight: 90, resize: 'vertical', fontFamily: 'var(--font-sans)' }}
               placeholder="Type your answer here…"
               value={currentAnswer}
               onChange={e => setCurrentAnswer(e.target.value)}
               disabled={uiState === 'loading_verdict'}
-              onFocus={e => (e.target.style.borderColor = '#2563eb')}
-              onBlur={e => (e.target.style.borderColor = '#1a2236')}
+              onFocus={e => (e.target.style.borderColor = 'var(--accent)')}
+              onBlur={e => (e.target.style.borderColor = 'var(--border)')}
             />
           </div>
 
@@ -424,7 +426,7 @@ export default function EligibilityChecker() {
                 <div style={S.scoreInner}>{verdict.score}</div>
               </div>
               <div>
-                <div style={{ fontSize: 12, color: '#64748b', fontWeight: 600, marginBottom: 4, textTransform: 'uppercase' }}>
+                <div style={{ fontSize: 12, color: 'var(--text-secondary)', fontWeight: 600, marginBottom: 4, textTransform: 'uppercase' }}>
                   Eligibility Verdict
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -435,11 +437,11 @@ export default function EligibilityChecker() {
             </div>
 
             {verdict.recommendation && (
-              <div style={{ background: 'rgba(255,255,255,0.03)', borderRadius: 8, padding: '14px 16px', marginBottom: 20 }}>
-                <div style={{ fontSize: 12, fontWeight: 700, color: '#64748b', marginBottom: 6, textTransform: 'uppercase' }}>
+              <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, padding: '14px 16px', marginBottom: 20 }}>
+                <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 6, textTransform: 'uppercase' }}>
                   Recommendation
                 </div>
-                <p style={{ margin: 0, fontSize: 13.5, color: '#cbd5e1', lineHeight: 1.6 }}>
+                <p style={{ margin: 0, fontSize: 13.5, color: 'var(--text-primary)', lineHeight: 1.6 }}>
                   {verdict.recommendation}
                 </p>
               </div>
@@ -448,21 +450,21 @@ export default function EligibilityChecker() {
             {/* Breakdown */}
             {verdict.breakdown && verdict.breakdown.length > 0 && (
               <div>
-                <div style={{ fontSize: 12, fontWeight: 700, color: '#64748b', marginBottom: 12, textTransform: 'uppercase' }}>
+                <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 12, textTransform: 'uppercase' }}>
                   Criterion Breakdown
                 </div>
                 {verdict.breakdown.map((item, i) => (
                   <div key={i} style={S.breakdownItem(item.met)}>
                     {item.met
-                      ? <CheckCircle size={16} color="#22c55e" style={{ flexShrink: 0, marginTop: 1 }} />
-                      : <XCircle size={16} color="#f87171" style={{ flexShrink: 0, marginTop: 1 }} />
+                      ? <CheckCircle size={16} color="#16a34a" style={{ flexShrink: 0, marginTop: 1 }} />
+                      : <XCircle size={16} color="#dc2626" style={{ flexShrink: 0, marginTop: 1 }} />
                     }
                     <div>
-                      <div style={{ fontSize: 13, fontWeight: 600, color: '#e2e8f0', marginBottom: 2 }}>
+                      <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 2 }}>
                         {item.criterion}
                       </div>
                       {item.note && (
-                        <div style={{ fontSize: 12, color: '#64748b' }}>{item.note}</div>
+                        <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{item.note}</div>
                       )}
                     </div>
                   </div>

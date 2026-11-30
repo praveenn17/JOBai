@@ -106,28 +106,28 @@ export default function NotificationBell() {
       {open && (
         <div style={{
           position: 'absolute', right: 0, top: 'calc(100% + 8px)',
-          width: 340, background: '#0d1117', border: '1px solid #1a2236',
-          borderRadius: 12, boxShadow: '0 12px 40px rgba(0,0,0,0.5)',
+          width: 340, background: 'var(--surface)', border: '1px solid var(--border)',
+          borderRadius: 12, boxShadow: 'var(--shadow-lg)',
           zIndex: 999, overflow: 'hidden',
         }}>
           {/* Header */}
           <div style={{
             display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-            padding: '12px 16px', borderBottom: '1px solid #1a2236',
+            padding: '12px 16px', borderBottom: '1px solid var(--border)',
           }}>
-            <span style={{ fontSize: 14, fontWeight: 700, color: '#f1f5f9', fontFamily: 'Syne,sans-serif' }}>
-              Notifications{unread > 0 && <span style={{ fontSize: 11, color: '#ef4444', marginLeft: 6 }}>({unread} new)</span>}
+            <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', fontFamily: 'var(--font-sans)' }}>
+              Notifications{unread > 0 && <span style={{ fontSize: 11, color: 'var(--danger)', marginLeft: 6 }}>({unread} new)</span>}
             </span>
             <div style={{ display: 'flex', gap: 6 }}>
               {unread > 0 && (
                 <button onClick={markAllRead} title="Mark all read"
-                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#475569', display: 'flex', padding: 4 }}>
+                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)', display: 'flex', padding: 4 }}>
                   <CheckCheck size={15} />
                 </button>
               )}
               {notifications.length > 0 && (
                 <button onClick={clearAll} title="Clear all"
-                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#475569', display: 'flex', padding: 4 }}>
+                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)', display: 'flex', padding: 4 }}>
                   <Trash2 size={14} />
                 </button>
               )}
@@ -137,7 +137,7 @@ export default function NotificationBell() {
           {/* List */}
           <div style={{ maxHeight: 360, overflowY: 'auto' }}>
             {notifications.length === 0 ? (
-              <div style={{ padding: '32px 16px', textAlign: 'center', color: '#334155', fontSize: 13 }}>
+              <div style={{ padding: '32px 16px', textAlign: 'center', color: 'var(--text-tertiary)', fontSize: 13 }}>
                 No notifications yet
               </div>
             ) : (
@@ -149,13 +149,13 @@ export default function NotificationBell() {
                     onClick={() => !n.read && markOne(n.id)}
                     style={{
                       display: 'flex', gap: 12, padding: '12px 16px',
-                      borderBottom: '1px solid #111827',
+                      borderBottom: '1px solid var(--border)',
                       cursor: n.read ? 'default' : 'pointer',
-                      background: n.read ? 'transparent' : 'rgba(37,99,235,0.04)',
+                      background: n.read ? 'transparent' : 'var(--accent-subtle)',
                       transition: 'background 0.15s',
                     }}
-                    onMouseEnter={e => !n.read && (e.currentTarget.style.background = 'rgba(37,99,235,0.08)')}
-                    onMouseLeave={e => !n.read && (e.currentTarget.style.background = 'rgba(37,99,235,0.04)')}
+                    onMouseEnter={e => !n.read && (e.currentTarget.style.background = 'rgba(37,99,235,0.12)')}
+                    onMouseLeave={e => !n.read && (e.currentTarget.style.background = 'var(--accent-subtle)')}
                   >
                     <div style={{
                       width: 32, height: 32, borderRadius: 8, flexShrink: 0,
@@ -166,15 +166,15 @@ export default function NotificationBell() {
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{
                         fontSize: 13, fontWeight: n.read ? 500 : 700,
-                        color: n.read ? '#64748b' : '#e2e8f0', marginBottom: 2,
+                        color: n.read ? 'var(--text-secondary)' : 'var(--text-primary)', marginBottom: 2,
                       }}>{n.title}</div>
-                      <div style={{ fontSize: 12, color: '#475569', lineHeight: 1.4 }}>{n.message}</div>
-                      <div style={{ fontSize: 11, color: '#334155', marginTop: 4, fontFamily: 'Space Mono,monospace' }}>
+                      <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.4 }}>{n.message}</div>
+                      <div style={{ fontSize: 11, color: 'var(--text-tertiary)', marginTop: 4, fontFamily: 'var(--font-mono)' }}>
                         {timeAgo(n.created_at)}
                       </div>
                     </div>
                     {!n.read && (
-                      <div style={{ width: 7, height: 7, borderRadius: '50%', background: '#2563eb', flexShrink: 0, marginTop: 6 }} />
+                      <div style={{ width: 7, height: 7, borderRadius: '50%', background: 'var(--accent)', flexShrink: 0, marginTop: 6 }} />
                     )}
                   </div>
                 );

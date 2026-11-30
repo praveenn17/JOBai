@@ -10,11 +10,15 @@
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import useAuthStore from '../store/authStore';
+import {
+  Zap, Lock, Sparkles, ShieldCheck, Eye, EyeOff,
+  Mail, ArrowLeft, Clock, Check, AlertCircle, ArrowRight
+} from 'lucide-react';
 
 // ─── Password Strength ────────────────────────────────────────────────────────
 
 function getPasswordStrength(pwd) {
-  if (!pwd) return { score: 0, label: '', color: '#334155' };
+  if (!pwd) return { score: 0, label: '', color: 'var(--border)' };
   let score = 0;
   if (pwd.length >= 8)  score++;
   if (pwd.length >= 12) score++;
@@ -22,12 +26,12 @@ function getPasswordStrength(pwd) {
   if (/[0-9]/.test(pwd)) score++;
   if (/[^A-Za-z0-9]/.test(pwd)) score++;
   const levels = [
-    { label: 'Too weak',  color: '#ef4444' },
-    { label: 'Weak',      color: '#f97316' },
-    { label: 'Fair',      color: '#eab308' },
-    { label: 'Good',      color: '#22c55e' },
-    { label: 'Strong',    color: '#6366f1' },
-    { label: 'Very strong', color: '#8b5cf6' },
+    { label: 'Too weak',    color: 'var(--red)' },
+    { label: 'Weak',        color: '#f97316' },
+    { label: 'Fair',        color: 'var(--yellow)' },
+    { label: 'Good',        color: 'var(--green)' },
+    { label: 'Strong',      color: 'var(--accent)' },
+    { label: 'Very strong', color: 'var(--purple)' },
   ];
   return { score, ...levels[Math.min(score, 5)] };
 }
@@ -83,17 +87,18 @@ function OtpInput({ value, onChange, disabled }) {
           onPaste={handlePaste}
           onFocus={e => e.target.select()}
           style={{
-            width: '48px', height: '60px',
+            width: '48px', height: '58px',
             textAlign: 'center',
-            fontSize: '24px', fontWeight: '700',
-            background: d ? 'rgba(99,102,241,0.15)' : 'rgba(255,255,255,0.05)',
-            border: `2px solid ${d ? '#6366f1' : 'rgba(255,255,255,0.1)'}`,
-            borderRadius: '12px',
-            color: '#f1f5f9',
+            fontSize: '22px', fontWeight: '700',
+            fontFamily: 'var(--font-mono)',
+            background: d ? 'var(--accent-light)' : 'var(--surface)',
+            border: `2px solid ${d ? 'var(--accent)' : 'var(--border)'}`,
+            borderRadius: 'var(--r-md)',
+            color: 'var(--text-primary)',
             outline: 'none',
-            transition: 'all 0.2s',
+            transition: 'all var(--t-fast) var(--ease-out)',
             cursor: disabled ? 'not-allowed' : 'text',
-            letterSpacing: 0,
+            boxShadow: 'var(--shadow-xs)',
           }}
         />
       ))}
@@ -117,7 +122,16 @@ function Countdown({ seconds: initialSeconds, onExpire }) {
 
   const m = String(Math.floor(secs / 60)).padStart(2, '0');
   const s = String(secs % 60).padStart(2, '0');
-  return <span style={{ color: secs < 60 ? '#f97316' : '#94a3b8', fontVariantNumeric: 'tabular-nums' }}>{m}:{s}</span>;
+  return (
+    <span style={{
+      color: secs < 60 ? 'var(--red)' : 'var(--text-secondary)',
+      fontVariantNumeric: 'tabular-nums',
+      fontFamily: 'var(--font-mono)',
+      fontWeight: 600
+    }}>
+      {m}:{s}
+    </span>
+  );
 }
 
 // ─── Main Auth Page ───────────────────────────────────────────────────────────
@@ -218,7 +232,7 @@ export default function Auth() {
     const purpose = authMode === 'signup' ? 'signup_verify' : 'signin_verify';
     const res = await resendOtp(pendingEmail, purpose);
     if (res.success) {
-      setResendMsg('✅ New code sent!');
+      setResendMsg('New verification code sent to your email.');
       setOtp('');
       setOtpExpired(false);
       setOtpKey(k => k + 1);
@@ -230,61 +244,64 @@ export default function Auth() {
   // ── Styles ────────────────────────────────────────────────────────────────
 
   const css = `
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
-    * { box-sizing: border-box; }
-    body { margin: 0; font-family: 'Inter', sans-serif; }
     .auth-input {
-      width: 100%; padding: 14px 16px; border-radius: 12px;
-      background: rgba(255,255,255,0.05); border: 1.5px solid rgba(255,255,255,0.1);
-      color: #f1f5f9; font-size: 15px; outline: none; transition: all 0.2s;
-      font-family: inherit;
+      width: 100%; padding: 11px 14px; border-radius: var(--r-sm);
+      background: var(--surface); border: 1px solid var(--border);
+      color: var(--text-primary); font-size: 14px; outline: none; transition: all var(--t-fast);
+      font-family: var(--font-body); box-shadow: var(--shadow-xs);
     }
-    .auth-input:focus { border-color: #6366f1; background: rgba(99,102,241,0.08); }
-    .auth-input::placeholder { color: #475569; }
+    .auth-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37,99,235,0.12); }
+    .auth-input::placeholder { color: var(--text-tertiary); }
     .auth-btn {
-      width: 100%; padding: 15px; border-radius: 12px; border: none; cursor: pointer;
-      font-size: 16px; font-weight: 600; font-family: inherit;
-      background: linear-gradient(135deg, #6366f1, #8b5cf6);
-      color: #fff; transition: all 0.25s; letter-spacing: 0.2px;
+      width: 100%; padding: 12px 20px; border-radius: var(--r-sm); border: 1px solid var(--accent); cursor: pointer;
+      font-size: 15px; font-weight: 600; font-family: var(--font-body);
+      background: var(--accent); color: var(--accent-fg);
+      transition: all var(--t-fast) var(--ease-out); box-shadow: var(--shadow-accent);
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
     }
-    .auth-btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 8px 25px rgba(99,102,241,0.4); }
+    .auth-btn:hover:not(:disabled) { filter: brightness(0.93); transform: translateY(-1px); }
     .auth-btn:active:not(:disabled) { transform: translateY(0); }
     .auth-btn:disabled { opacity: 0.6; cursor: not-allowed; }
     .mode-btn {
-      flex: 1; padding: 20px; border-radius: 16px; border: 2px solid rgba(255,255,255,0.08);
-      background: rgba(255,255,255,0.03); color: #94a3b8; cursor: pointer;
-      font-size: 15px; font-weight: 600; font-family: inherit; transition: all 0.25s;
-      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      flex: 1; padding: 24px 18px; border-radius: var(--r-md); border: 1.5px solid var(--border);
+      background: var(--surface); color: var(--text-secondary); cursor: pointer;
+      font-size: 15px; font-weight: 600; font-family: var(--font-body); transition: all var(--t-fast) var(--ease-out);
+      display: flex; flex-direction: column; align-items: center; gap: 10px; box-shadow: var(--shadow-sm);
     }
-    .mode-btn:hover { border-color: #6366f1; background: rgba(99,102,241,0.08); color: #a5b4fc; transform: translateY(-2px); }
-    .auth-link { color: #6366f1; cursor: pointer; text-decoration: none; }
-    .auth-link:hover { color: #a5b4fc; text-decoration: underline; }
+    .mode-btn:hover { border-color: var(--accent); background: var(--accent-light); color: var(--accent); transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    .auth-link { color: var(--accent); cursor: pointer; text-decoration: none; font-weight: 600; }
+    .auth-link:hover { text-decoration: underline; }
     .pass-wrap { position: relative; }
-    .pass-toggle { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: #64748b; font-size: 18px; padding: 0; }
-    .pass-toggle:hover { color: #94a3b8; }
+    .pass-toggle { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--text-tertiary); font-size: 16px; padding: 4px; display: flex; }
+    .pass-toggle:hover { color: var(--text-primary); }
   `;
 
   const pageStyle = {
     minHeight: '100vh',
-    background: 'linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%)',
+    background: 'radial-gradient(ellipse at 50% 0%, #e0e7ff 0%, var(--bg) 60%)',
     display: 'flex', alignItems: 'center', justifyContent: 'center',
     padding: '24px', position: 'relative', overflow: 'hidden',
   };
 
   const cardStyle = {
-    width: '100%', maxWidth: '460px',
-    background: 'rgba(15,23,42,0.8)',
-    backdropFilter: 'blur(20px)',
-    border: '1px solid rgba(99,102,241,0.2)',
-    borderRadius: '24px',
-    padding: '48px 40px',
-    boxShadow: '0 25px 60px rgba(0,0,0,0.5), 0 0 120px rgba(99,102,241,0.08)',
+    width: '100%', maxWidth: '440px',
+    background: 'var(--surface)',
+    border: '1px solid var(--border)',
+    borderRadius: 'var(--r-xl)',
+    padding: '40px 36px',
+    boxShadow: 'var(--shadow-xl)',
     position: 'relative', zIndex: 1,
+    animation: 'fadeIn var(--t-base) var(--ease-out)',
   };
 
   const errorBox = (msg) => msg ? (
-    <div style={{ background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: '10px', padding: '12px 14px', color: '#fca5a5', fontSize: '14px', marginBottom: '16px' }}>
-      {msg}
+    <div style={{
+      background: 'var(--red-bg)', border: '1px solid var(--red-border)', borderLeft: '3px solid var(--red)',
+      borderRadius: 'var(--r-sm)', padding: '10px 14px', color: 'var(--red)', fontSize: '13px',
+      marginBottom: '18px', display: 'flex', alignItems: 'center', gap: '8px'
+    }}>
+      <AlertCircle size={15} style={{ flexShrink: 0 }} />
+      <span>{msg}</span>
     </div>
   ) : null;
 
@@ -293,19 +310,29 @@ export default function Auth() {
     return (
       <div style={pageStyle}>
         <style>{css}</style>
-        {/* Decorative blobs */}
-        <div style={{ position: 'absolute', width: '600px', height: '600px', borderRadius: '50%', background: 'radial-gradient(circle, rgba(99,102,241,0.12) 0%, transparent 70%)', top: '-200px', left: '-200px', pointerEvents: 'none' }} />
-        <div style={{ position: 'absolute', width: '400px', height: '400px', borderRadius: '50%', background: 'radial-gradient(circle, rgba(139,92,246,0.1) 0%, transparent 70%)', bottom: '-100px', right: '-100px', pointerEvents: 'none' }} />
 
         <div style={cardStyle}>
           {/* Logo */}
-          <div style={{ textAlign: 'center', marginBottom: '40px' }}>
-            <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '64px', height: '64px', borderRadius: '18px', background: 'linear-gradient(135deg, #6366f1, #8b5cf6)', marginBottom: '16px', fontSize: '28px' }}>🚀</div>
-            <h1 style={{ margin: '0 0 6px', color: '#f1f5f9', fontSize: '28px', fontWeight: '800', letterSpacing: '-0.5px' }}>JobAI</h1>
-            <p style={{ margin: 0, color: '#64748b', fontSize: '14px' }}>Your AI-powered career companion</p>
+          <div style={{ textAlign: 'center', marginBottom: '32px' }}>
+            <div style={{
+              display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+              width: '52px', height: '52px', borderRadius: 'var(--r-md)',
+              background: 'linear-gradient(135deg, var(--accent) 0%, #7c3aed 100%)',
+              marginBottom: '14px', boxShadow: 'var(--shadow-accent)'
+            }}>
+              <Zap size={24} color="#fff" fill="#fff" />
+            </div>
+            <h1 style={{ margin: '0 0 6px', color: 'var(--text-primary)', fontSize: '24px', fontWeight: '800', letterSpacing: '-0.02em' }}>
+              JobAI
+            </h1>
+            <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '14px' }}>
+              Intelligent job search & resume application platform
+            </p>
           </div>
 
-          <p style={{ textAlign: 'center', color: '#94a3b8', marginBottom: '28px', fontSize: '15px' }}>How would you like to continue?</p>
+          <p style={{ textAlign: 'center', color: 'var(--text-secondary)', marginBottom: '20px', fontSize: '14px', fontWeight: 500 }}>
+            How would you like to continue?
+          </p>
 
           <div style={{ display: 'flex', gap: '14px' }}>
             <button
@@ -313,24 +340,38 @@ export default function Auth() {
               className="mode-btn"
               onClick={() => { clearError(); useAuthStore.setState({ authStep: 'credentials', authMode: 'signin' }); }}
             >
-              <span style={{ fontSize: '28px' }}>🔐</span>
-              <span>Sign In</span>
-              <span style={{ fontSize: '12px', fontWeight: '400', color: '#475569' }}>Existing account</span>
+              <div style={{
+                width: 40, height: 40, borderRadius: 'var(--r-sm)',
+                background: 'var(--accent-light)', display: 'flex', alignItems: 'center', justifyContent: 'center'
+              }}>
+                <Lock size={20} color="var(--accent)" />
+              </div>
+              <span style={{ fontSize: '15px', color: 'var(--text-primary)' }}>Sign In</span>
+              <span style={{ fontSize: '12px', fontWeight: '400', color: 'var(--text-tertiary)' }}>Existing account</span>
             </button>
             <button
               id="btn-signup"
               className="mode-btn"
               onClick={() => { clearError(); useAuthStore.setState({ authStep: 'credentials', authMode: 'signup' }); }}
             >
-              <span style={{ fontSize: '28px' }}>✨</span>
-              <span>Sign Up</span>
-              <span style={{ fontSize: '12px', fontWeight: '400', color: '#475569' }}>Create account</span>
+              <div style={{
+                width: 40, height: 40, borderRadius: 'var(--r-sm)',
+                background: 'var(--purple-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center'
+              }}>
+                <Sparkles size={20} color="var(--purple)" />
+              </div>
+              <span style={{ fontSize: '15px', color: 'var(--text-primary)' }}>Sign Up</span>
+              <span style={{ fontSize: '12px', fontWeight: '400', color: 'var(--text-tertiary)' }}>Create account</span>
             </button>
           </div>
 
-          <p style={{ textAlign: 'center', color: '#475569', fontSize: '12px', marginTop: '28px', lineHeight: '1.6' }}>
-            🔒 Two-factor authentication required on every sign in for your security
-          </p>
+          <div style={{
+            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+            color: 'var(--text-tertiary)', fontSize: '12px', marginTop: '28px', textAlign: 'center'
+          }}>
+            <ShieldCheck size={14} color="var(--green)" />
+            <span>Two-factor authentication verified via email</span>
+          </div>
         </div>
       </div>
     );
@@ -342,85 +383,159 @@ export default function Auth() {
     return (
       <div style={pageStyle}>
         <style>{css}</style>
-        <div style={{ position: 'absolute', width: '600px', height: '600px', borderRadius: '50%', background: 'radial-gradient(circle, rgba(99,102,241,0.12) 0%, transparent 70%)', top: '-200px', left: '-200px', pointerEvents: 'none' }} />
 
         <div style={cardStyle}>
           {/* Back */}
-          <button onClick={resetAuthFlow} style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', fontSize: '14px', padding: '0 0 24px', display: 'flex', alignItems: 'center', gap: '6px', fontFamily: 'inherit' }}>
-            ← Back
+          <button
+            onClick={resetAuthFlow}
+            style={{
+              background: 'none', border: 'none', color: 'var(--text-secondary)',
+              cursor: 'pointer', fontSize: '13px', fontWeight: 600, padding: '0 0 20px',
+              display: 'flex', alignItems: 'center', gap: '6px', fontFamily: 'inherit'
+            }}
+          >
+            <ArrowLeft size={14} /> Back
           </button>
 
-          <h2 style={{ margin: '0 0 6px', color: '#f1f5f9', fontSize: '24px', fontWeight: '700' }}>
-            {isSignup ? '✨ Create your account' : '👋 Welcome back'}
+          <h2 style={{ margin: '0 0 6px', color: 'var(--text-primary)', fontSize: '22px', fontWeight: '800' }}>
+            {isSignup ? 'Create your account' : 'Welcome back'}
           </h2>
-          <p style={{ margin: '0 0 28px', color: '#64748b', fontSize: '14px' }}>
+          <p style={{ margin: '0 0 24px', color: 'var(--text-secondary)', fontSize: '13.5px', lineHeight: 1.5 }}>
             {isSignup
-              ? 'After submitting, you\'ll receive an OTP to verify your email.'
-              : 'Enter your credentials — an OTP will be sent to your email.'}
+              ? "Fill in your details — we'll send a 6-digit code to verify your email."
+              : 'Enter your credentials — an OTP verification code will be sent to your email.'}
           </p>
 
           {errorBox(formErr || error)}
 
           <form onSubmit={handleCredentials} noValidate>
             {isSignup && (
-              <div style={{ marginBottom: '16px' }}>
-                <label style={{ display: 'block', color: '#94a3b8', fontSize: '13px', marginBottom: '6px', fontWeight: '500' }}>Full Name *</label>
-                <input id="signup-name" className="auth-input" type="text" placeholder="e.g. Priya Sharma" autoComplete="name" required {...field('name')} />
+              <div style={{ marginBottom: '14px' }}>
+                <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '13px', marginBottom: '5px', fontWeight: '600' }}>
+                  Full Name *
+                </label>
+                <input
+                  id="signup-name"
+                  className="auth-input"
+                  type="text"
+                  placeholder="e.g. Priya Sharma"
+                  autoComplete="name"
+                  required
+                  {...field('name')}
+                />
               </div>
             )}
 
-            <div style={{ marginBottom: '16px' }}>
-              <label style={{ display: 'block', color: '#94a3b8', fontSize: '13px', marginBottom: '6px', fontWeight: '500' }}>Email Address *</label>
-              <input id="auth-email" className="auth-input" type="email" placeholder="you@example.com" autoComplete="email" required {...field('email')} />
+            <div style={{ marginBottom: '14px' }}>
+              <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '13px', marginBottom: '5px', fontWeight: '600' }}>
+                Email Address *
+              </label>
+              <input
+                id="auth-email"
+                className="auth-input"
+                type="email"
+                placeholder="you@example.com"
+                autoComplete="email"
+                required
+                {...field('email')}
+              />
             </div>
 
-            <div style={{ marginBottom: isSignup ? '16px' : '24px' }}>
-              <label style={{ display: 'block', color: '#94a3b8', fontSize: '13px', marginBottom: '6px', fontWeight: '500' }}>Password *</label>
+            <div style={{ marginBottom: isSignup ? '14px' : '20px' }}>
+              <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '13px', marginBottom: '5px', fontWeight: '600' }}>
+                Password *
+              </label>
               <div className="pass-wrap">
-                <input id="auth-password" className="auth-input" type={showPass ? 'text' : 'password'} placeholder="Min 8 characters" autoComplete={isSignup ? 'new-password' : 'current-password'} required style={{ paddingRight: '48px' }} {...field('password')} />
-                <button type="button" className="pass-toggle" onClick={() => setShowPass(s => !s)}>{showPass ? '🙈' : '👁️'}</button>
+                <input
+                  id="auth-password"
+                  className="auth-input"
+                  type={showPass ? 'text' : 'password'}
+                  placeholder="Min 8 characters"
+                  autoComplete={isSignup ? 'new-password' : 'current-password'}
+                  required
+                  style={{ paddingRight: '40px' }}
+                  {...field('password')}
+                />
+                <button type="button" className="pass-toggle" onClick={() => setShowPass(s => !s)} title={showPass ? 'Hide password' : 'Show password'}>
+                  {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
               </div>
               {isSignup && form.password && (
                 <div style={{ marginTop: '8px' }}>
                   <div style={{ display: 'flex', gap: '4px', marginBottom: '4px' }}>
-                    {[1,2,3,4,5].map(i => (
-                      <div key={i} style={{ flex: 1, height: '3px', borderRadius: '4px', background: i <= strength.score ? strength.color : '#1e293b', transition: 'background 0.3s' }} />
+                    {[1, 2, 3, 4, 5].map(i => (
+                      <div
+                        key={i}
+                        style={{
+                          flex: 1, height: '4px', borderRadius: '4px',
+                          background: i <= strength.score ? strength.color : 'var(--border)',
+                          transition: 'background 0.3s'
+                        }}
+                      />
                     ))}
                   </div>
-                  <span style={{ fontSize: '12px', color: strength.color }}>{strength.label}</span>
+                  <span style={{ fontSize: '12px', color: strength.color, fontWeight: 600 }}>{strength.label}</span>
                 </div>
               )}
             </div>
 
             {isSignup && (
               <>
-                <div style={{ marginBottom: '16px' }}>
-                  <label style={{ display: 'block', color: '#94a3b8', fontSize: '13px', marginBottom: '6px', fontWeight: '500' }}>Confirm Password *</label>
+                <div style={{ marginBottom: '14px' }}>
+                  <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '13px', marginBottom: '5px', fontWeight: '600' }}>
+                    Confirm Password *
+                  </label>
                   <div className="pass-wrap">
-                    <input id="signup-confirm-password" className="auth-input" type={showConfirm ? 'text' : 'password'} placeholder="Re-enter password" autoComplete="new-password" required style={{ paddingRight: '48px' }} {...field('confirmPassword')} />
-                    <button type="button" className="pass-toggle" onClick={() => setShowConfirm(s => !s)}>{showConfirm ? '🙈' : '👁️'}</button>
+                    <input
+                      id="signup-confirm-password"
+                      className="auth-input"
+                      type={showConfirm ? 'text' : 'password'}
+                      placeholder="Re-enter password"
+                      autoComplete="new-password"
+                      required
+                      style={{ paddingRight: '40px' }}
+                      {...field('confirmPassword')}
+                    />
+                    <button type="button" className="pass-toggle" onClick={() => setShowConfirm(s => !s)} title={showConfirm ? 'Hide password' : 'Show password'}>
+                      {showConfirm ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
                   </div>
                   {form.confirmPassword && form.password !== form.confirmPassword && (
-                    <p style={{ margin: '4px 0 0', color: '#ef4444', fontSize: '12px' }}>Passwords don't match</p>
+                    <p style={{ margin: '4px 0 0', color: 'var(--red)', fontSize: '12px', fontWeight: 500 }}>Passwords don't match</p>
                   )}
                 </div>
-                <div style={{ marginBottom: '24px' }}>
-                  <label style={{ display: 'block', color: '#94a3b8', fontSize: '13px', marginBottom: '6px', fontWeight: '500' }}>Phone <span style={{ color: '#475569' }}>(optional)</span></label>
-                  <input id="signup-phone" className="auth-input" type="tel" placeholder="+91 9876543210" autoComplete="tel" {...field('phone')} />
+                <div style={{ marginBottom: '20px' }}>
+                  <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '13px', marginBottom: '5px', fontWeight: '600' }}>
+                    Phone <span style={{ color: 'var(--text-tertiary)', fontWeight: 400 }}>(optional)</span>
+                  </label>
+                  <input
+                    id="signup-phone"
+                    className="auth-input"
+                    type="tel"
+                    placeholder="+91 9876543210"
+                    autoComplete="tel"
+                    {...field('phone')}
+                  />
                 </div>
               </>
             )}
 
             <button id="auth-submit-btn" type="submit" className="auth-btn" disabled={loading}>
-              {loading ? '⏳ Sending OTP…' : isSignup ? 'Create Account & Send OTP →' : 'Sign In & Send OTP →'}
+              {loading ? (
+                <span>Sending OTP…</span>
+              ) : isSignup ? (
+                <>Create Account & Send OTP <ArrowRight size={15} /></>
+              ) : (
+                <>Sign In & Send OTP <ArrowRight size={15} /></>
+              )}
             </button>
           </form>
 
-          <p style={{ textAlign: 'center', color: '#475569', fontSize: '14px', marginTop: '20px' }}>
+          <p style={{ textAlign: 'center', color: 'var(--text-secondary)', fontSize: '13px', marginTop: '20px' }}>
             {isSignup ? 'Already have an account? ' : "Don't have an account? "}
             <button
               className="auth-link"
-              style={{ background: 'none', border: 'none', fontFamily: 'inherit', fontSize: '14px', padding: 0 }}
+              style={{ background: 'none', border: 'none', fontFamily: 'inherit', fontSize: '13px', padding: 0 }}
               onClick={() => {
                 clearError();
                 setFormErr('');
@@ -441,31 +556,49 @@ export default function Auth() {
     return (
       <div style={pageStyle}>
         <style>{css}</style>
-        <div style={{ position: 'absolute', width: '600px', height: '600px', borderRadius: '50%', background: 'radial-gradient(circle, rgba(99,102,241,0.12) 0%, transparent 70%)', top: '-200px', left: '-200px', pointerEvents: 'none' }} />
 
         <div style={cardStyle}>
           {/* Back */}
           <button
             onClick={() => { setOtp(''); setOtpError(''); useAuthStore.setState({ authStep: 'credentials', pendingEmail: null }); }}
-            style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', fontSize: '14px', padding: '0 0 24px', display: 'flex', alignItems: 'center', gap: '6px', fontFamily: 'inherit' }}
+            style={{
+              background: 'none', border: 'none', color: 'var(--text-secondary)',
+              cursor: 'pointer', fontSize: '13px', fontWeight: 600, padding: '0 0 20px',
+              display: 'flex', alignItems: 'center', gap: '6px', fontFamily: 'inherit'
+            }}
           >
-            ← Back
+            <ArrowLeft size={14} /> Back
           </button>
 
-          <div style={{ textAlign: 'center', marginBottom: '32px' }}>
-            <div style={{ fontSize: '48px', marginBottom: '16px' }}>📬</div>
-            <h2 style={{ margin: '0 0 8px', color: '#f1f5f9', fontSize: '22px', fontWeight: '700' }}>Verify your email</h2>
-            <p style={{ margin: 0, color: '#64748b', fontSize: '14px', lineHeight: '1.6' }}>
-              Enter the 6-digit code sent to<br />
-              <strong style={{ color: '#a5b4fc' }}>{pendingEmail}</strong>
+          <div style={{ textAlign: 'center', marginBottom: '28px' }}>
+            <div style={{
+              width: '52px', height: '52px', borderRadius: '50%',
+              background: 'var(--accent-light)', border: '1px solid var(--accent-mid)',
+              display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+              marginBottom: '14px', color: 'var(--accent)'
+            }}>
+              <Mail size={24} />
+            </div>
+            <h2 style={{ margin: '0 0 6px', color: 'var(--text-primary)', fontSize: '22px', fontWeight: '800' }}>
+              Verify your email
+            </h2>
+            <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '13.5px', lineHeight: 1.6 }}>
+              Enter the 6-digit verification code sent to<br />
+              <strong style={{ color: 'var(--text-primary)' }}>{pendingEmail}</strong>
             </p>
           </div>
 
           {errorBox(otpError || error)}
 
           {otpExpired && (
-            <div style={{ background: 'rgba(234,179,8,0.1)', border: '1px solid rgba(234,179,8,0.3)', borderRadius: '10px', padding: '12px 14px', color: '#fde68a', fontSize: '14px', marginBottom: '16px', textAlign: 'center' }}>
-              ⏰ Code expired. Click <strong>Resend OTP</strong> to get a new one.
+            <div style={{
+              background: 'var(--yellow-bg)', border: '1px solid var(--yellow-border)',
+              borderRadius: 'var(--r-sm)', padding: '10px 14px', color: 'var(--yellow)',
+              fontSize: '13px', marginBottom: '16px', textAlign: 'center',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6
+            }}>
+              <Clock size={14} />
+              <span>Code expired. Click <strong>Resend OTP</strong> to get a new one.</span>
             </div>
           )}
 
@@ -473,7 +606,7 @@ export default function Auth() {
 
           {/* Timer */}
           {!otpExpired && (
-            <p style={{ textAlign: 'center', color: '#64748b', fontSize: '13px', marginTop: '16px' }}>
+            <p style={{ textAlign: 'center', color: 'var(--text-tertiary)', fontSize: '13px', marginTop: '16px' }}>
               Code expires in <Countdown key={otpKey} seconds={600} onExpire={() => setOtpExpired(true)} />
             </p>
           )}
@@ -481,22 +614,30 @@ export default function Auth() {
           <button
             id="otp-verify-btn"
             className="auth-btn"
-            style={{ marginTop: '24px' }}
-            disabled={otp.replace(/\D/g,'').length < 6 || verifying || loading || otpExpired}
+            style={{ marginTop: '22px' }}
+            disabled={otp.replace(/\D/g, '').length < 6 || verifying || loading || otpExpired}
             onClick={() => handleOtp(otp)}
           >
-            {verifying || loading ? '⏳ Verifying…' : '✓ Verify Code'}
+            {verifying || loading ? (
+              <span>Verifying code…</span>
+            ) : (
+              <><Check size={16} /> Verify Code</>
+            )}
           </button>
 
           {/* Resend section */}
-          <div style={{ textAlign: 'center', marginTop: '20px' }}>
-            {resendMsg && <p style={{ color: '#4ade80', fontSize: '13px', marginBottom: '8px' }}>{resendMsg}</p>}
+          <div style={{ textAlign: 'center', marginTop: '18px' }}>
+            {resendMsg && (
+              <p style={{ color: 'var(--green)', fontSize: '13px', fontWeight: 600, marginBottom: '8px' }}>
+                ✓ {resendMsg}
+              </p>
+            )}
             {resendCooldown > 0 ? (
-              <p style={{ color: '#475569', fontSize: '13px' }}>
-                Resend in <span style={{ color: '#64748b', fontVariantNumeric: 'tabular-nums' }}>{resendCooldown}s</span>
+              <p style={{ color: 'var(--text-tertiary)', fontSize: '13px' }}>
+                Resend in <span style={{ color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>{resendCooldown}s</span>
               </p>
             ) : (
-              <p style={{ color: '#475569', fontSize: '13px' }}>
+              <p style={{ color: 'var(--text-secondary)', fontSize: '13px' }}>
                 Didn't receive it?{' '}
                 <button
                   id="otp-resend-btn"

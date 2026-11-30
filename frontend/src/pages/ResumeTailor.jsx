@@ -13,7 +13,7 @@ const S = {
     maxWidth: 900,
     margin: '0 auto',
     padding: '8px 0 40px',
-    fontFamily: 'Inter, sans-serif',
+    fontFamily: 'var(--font-sans)',
   },
   header: {
     marginBottom: 32,
@@ -22,24 +22,24 @@ const S = {
     display: 'inline-flex',
     alignItems: 'center',
     gap: 6,
-    background: 'linear-gradient(135deg,rgba(37,99,235,0.18),rgba(124,58,237,0.18))',
-    border: '1px solid rgba(124,58,237,0.35)',
+    background: 'var(--accent-subtle)',
+    border: '1px solid rgba(37,99,235,0.2)',
     borderRadius: 20,
     padding: '4px 14px',
     fontSize: 12,
-    color: '#a78bfa',
+    color: 'var(--accent)',
     fontWeight: 600,
     marginBottom: 14,
   },
   title: {
     fontSize: 28,
     fontWeight: 800,
-    color: '#f1f5f9',
+    color: 'var(--text-primary)',
     margin: 0,
     lineHeight: 1.25,
   },
   subtitle: {
-    color: '#64748b',
+    color: 'var(--text-secondary)',
     fontSize: 14,
     marginTop: 8,
   },
@@ -53,7 +53,7 @@ const S = {
     alignItems: 'center',
     gap: 8,
     flex: 1,
-    opacity: active || done ? 1 : 0.4,
+    opacity: active || done ? 1 : 0.5,
   }),
   stepCircle: (active, done) => ({
     width: 32,
@@ -63,70 +63,71 @@ const S = {
     alignItems: 'center',
     justifyContent: 'center',
     background: done
-      ? 'linear-gradient(135deg,#22c55e,#16a34a)'
+      ? 'var(--success)'
       : active
-      ? 'linear-gradient(135deg,#2563eb,#7c3aed)'
-      : '#1a2236',
-    color: '#fff',
+      ? 'var(--accent)'
+      : 'var(--bg-alt)',
+    color: active || done ? '#fff' : 'var(--text-tertiary)',
     fontSize: 13,
     fontWeight: 700,
     flexShrink: 0,
-    border: active ? '2px solid rgba(124,58,237,0.6)' : '2px solid transparent',
+    border: active ? '2px solid var(--accent)' : '1px solid var(--border)',
   }),
   stepLabel: (active) => ({
     fontSize: 13,
     fontWeight: active ? 700 : 500,
-    color: active ? '#a78bfa' : '#94a3b8',
+    color: active ? 'var(--accent)' : 'var(--text-secondary)',
     whiteSpace: 'nowrap',
   }),
   stepDivider: {
     flex: 1,
     height: 1,
-    background: '#1e2d40',
+    background: 'var(--border)',
     margin: '0 12px',
     alignSelf: 'center',
   },
   card: {
-    background: '#0d1117',
-    border: '1px solid #1a2236',
+    background: 'var(--surface)',
+    border: '1px solid var(--border)',
     borderRadius: 14,
     padding: 28,
+    boxShadow: 'var(--shadow-sm)',
   },
   label: {
     display: 'block',
     fontSize: 13,
     fontWeight: 600,
-    color: '#94a3b8',
+    color: 'var(--text-secondary)',
     marginBottom: 8,
     letterSpacing: '0.04em',
     textTransform: 'uppercase',
   },
   input: {
     width: '100%',
-    background: '#090c10',
-    border: '1px solid #1a2236',
+    background: 'var(--surface)',
+    border: '1px solid var(--border)',
     borderRadius: 8,
-    color: '#f1f5f9',
+    color: 'var(--text-primary)',
     fontSize: 14,
     padding: '12px 14px',
     outline: 'none',
     boxSizing: 'border-box',
     transition: 'border-color 0.15s',
-    fontFamily: 'Inter, sans-serif',
+    fontFamily: 'var(--font-sans)',
   },
   textarea: {
     width: '100%',
     minHeight: 200,
     resize: 'vertical',
-    background: '#090c10',
-    border: '1px solid #1a2236',
+    background: 'var(--surface)',
+    border: '1px solid var(--border)',
     borderRadius: 8,
-    color: '#f1f5f9',
+    color: 'var(--text-primary)',
     fontSize: 13,
     padding: '12px 14px',
     outline: 'none',
     boxSizing: 'border-box',
-    fontFamily: 'monospace',
+    fontFamily: 'var(--font-mono)',
     lineHeight: 1.6,
   },
   btn: (variant = 'primary') => ({
@@ -134,42 +135,43 @@ const S = {
     alignItems: 'center',
     gap: 8,
     padding: '12px 24px',
-    borderRadius: 9,
+    borderRadius: 8,
     border: 'none',
     cursor: 'pointer',
     fontSize: 14,
     fontWeight: 700,
-    fontFamily: 'Inter, sans-serif',
+    fontFamily: 'var(--font-sans)',
     transition: 'all 0.2s',
     ...(variant === 'primary'
       ? {
-          background: 'linear-gradient(135deg,#2563eb,#7c3aed)',
+          background: 'var(--accent)',
           color: '#fff',
-          boxShadow: '0 4px 16px rgba(124,58,237,0.3)',
+          boxShadow: 'var(--shadow-sm)',
         }
       : variant === 'ghost'
       ? {
-          background: 'transparent',
-          color: '#64748b',
-          border: '1px solid #1a2236',
+          background: 'var(--surface)',
+          color: 'var(--text-secondary)',
+          border: '1px solid var(--border)',
+          boxShadow: 'var(--shadow-xs)',
         }
       : {
-          background: 'rgba(34,197,94,0.12)',
-          color: '#22c55e',
-          border: '1px solid rgba(34,197,94,0.3)',
+          background: 'var(--success)',
+          color: '#fff',
+          boxShadow: 'var(--shadow-sm)',
         }),
   }),
   tailoredBox: {
-    background: '#090c10',
-    border: '1px solid #1e2d40',
+    background: 'var(--bg-alt)',
+    border: '1px solid var(--border)',
     borderRadius: 10,
     padding: '16px 18px',
     maxHeight: 420,
     overflowY: 'auto',
     whiteSpace: 'pre-wrap',
-    fontFamily: 'monospace',
+    fontFamily: 'var(--font-mono)',
     fontSize: 12.5,
-    color: '#cbd5e1',
+    color: 'var(--text-primary)',
     lineHeight: 1.7,
   },
   downloadRow: {
@@ -180,10 +182,10 @@ const S = {
   },
   verdictBadge: (verdict) => {
     const map = {
-      'Eligible':       { bg: 'rgba(34,197,94,0.12)',  border: 'rgba(34,197,94,0.3)',  color: '#22c55e' },
-      'Likely Eligible':{ bg: 'rgba(34,197,94,0.08)',  border: 'rgba(34,197,94,0.2)',  color: '#4ade80' },
-      'Borderline':     { bg: 'rgba(245,158,11,0.12)', border: 'rgba(245,158,11,0.3)', color: '#fbbf24' },
-      'Not Eligible':   { bg: 'rgba(239,68,68,0.12)',  border: 'rgba(239,68,68,0.3)',  color: '#f87171' },
+      'Eligible':       { bg: 'rgba(34,197,94,0.12)',  border: 'rgba(34,197,94,0.3)',  color: '#15803d' },
+      'Likely Eligible':{ bg: 'rgba(34,197,94,0.08)',  border: 'rgba(34,197,94,0.2)',  color: '#16a34a' },
+      'Borderline':     { bg: 'rgba(245,158,11,0.12)', border: 'rgba(245,158,11,0.3)', color: '#b45309' },
+      'Not Eligible':   { bg: 'rgba(239,68,68,0.12)',  border: 'rgba(239,68,68,0.3)',  color: '#b91c1c' },
     };
     const style = map[verdict] || map['Borderline'];
     return {
@@ -293,8 +295,8 @@ export default function ResumeTailor() {
               placeholder="e.g. Senior Frontend Engineer"
               value={jobTitle}
               onChange={e => setJobTitle(e.target.value)}
-              onFocus={e => (e.target.style.borderColor = '#2563eb')}
-              onBlur={e => (e.target.style.borderColor = '#1a2236')}
+              onFocus={e => (e.target.style.borderColor = 'var(--accent)')}
+              onBlur={e => (e.target.style.borderColor = 'var(--border)')}
             />
           </div>
           <div style={{ marginBottom: 24 }}>
@@ -304,8 +306,8 @@ export default function ResumeTailor() {
               placeholder="Paste the full job description here…"
               value={jobDescription}
               onChange={e => setJobDescription(e.target.value)}
-              onFocus={e => (e.target.style.borderColor = '#2563eb')}
-              onBlur={e => (e.target.style.borderColor = '#1a2236')}
+              onFocus={e => (e.target.style.borderColor = 'var(--accent)')}
+              onBlur={e => (e.target.style.borderColor = 'var(--border)')}
             />
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
@@ -318,7 +320,7 @@ export default function ResumeTailor() {
               Tailor My Resume
               <ChevronRight size={16} />
             </button>
-            <span style={{ fontSize: 12, color: '#475569' }}>
+            <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>
               Uses your currently active resume
             </span>
           </div>
@@ -330,14 +332,14 @@ export default function ResumeTailor() {
         <div style={{ ...S.card, textAlign: 'center', padding: 60 }}>
           <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
             width: 64, height: 64, borderRadius: '50%',
-            background: 'linear-gradient(135deg,rgba(37,99,235,0.2),rgba(124,58,237,0.2))',
+            background: 'var(--accent-subtle)',
             marginBottom: 20, animation: 'spin 1.2s linear infinite' }}>
-            <Loader size={28} color="#7c3aed" />
+            <Loader size={28} color="var(--accent)" />
           </div>
-          <div style={{ fontSize: 16, fontWeight: 700, color: '#f1f5f9', marginBottom: 8 }}>
+          <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 8 }}>
             Tailoring your resume…
           </div>
-          <div style={{ fontSize: 13, color: '#475569' }}>
+          <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
             Gemini is reading the job description and rewriting your resume. This takes 10–20 seconds.
           </div>
           <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
@@ -349,8 +351,8 @@ export default function ResumeTailor() {
         <div style={S.card}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20, flexWrap: 'wrap', gap: 12 }}>
             <div>
-              <div style={{ fontSize: 16, fontWeight: 700, color: '#f1f5f9' }}>✅ Tailored Resume Ready</div>
-              <div style={{ fontSize: 12, color: '#475569', marginTop: 4 }}>Review the text below, then download in your preferred format.</div>
+              <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)' }}>✅ Tailored Resume Ready</div>
+              <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>Review the text below, then download in your preferred format.</div>
             </div>
             <button style={S.btn('ghost')} onClick={handleReset}>
               <RotateCcw size={14} />

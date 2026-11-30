@@ -8,9 +8,9 @@ import { AIThinking } from '../components/Progress';
 import Loader from '../components/Loader';
 
 const OUTCOME_BUTTONS = [
-  { value: 'interview',   label: '✓ Got Interview',  color: '#14532d', border: '#22c55e', text: '#86efac' },
-  { value: 'rejected',    label: '✗ Rejected',       color: '#7f1d1d', border: '#ef4444', text: '#fca5a5' },
-  { value: 'no_response', label: '— No Response',    color: '#78350f', border: '#f59e0b', text: '#fde047' },
+  { value: 'interview',   label: '✓ Got Interview',  color: '#dcfce7', border: '#86efac', text: '#15803d' },
+  { value: 'rejected',    label: '✗ Rejected',       color: '#fee2e2', border: '#fca5a5', text: '#b91c1c' },
+  { value: 'no_response', label: '— No Response',    color: '#fef3c7', border: '#fde68a', text: '#b45309' },
 ];
 
 export default function EmailAnalytics() {
@@ -99,24 +99,24 @@ export default function EmailAnalytics() {
 
       {/* Pending outcomes */}
       {pending.length > 0 && (
-        <Card style={{ marginBottom: 24, border: '1px solid rgba(245,158,11,0.3)' }}>
+        <Card style={{ marginBottom: 24, border: '1px solid rgba(245,158,11,0.35)', background: '#fffbeb' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
-            <Clock size={15} color="#f59e0b" />
-            <h2 style={{ fontSize: 15, fontWeight: 700, color: '#fbbf24', margin: 0 }}>
+            <Clock size={15} color="#d97706" />
+            <h2 style={{ fontSize: 15, fontWeight: 700, color: '#b45309', margin: 0 }}>
               {pending.length} email{pending.length > 1 ? 's' : ''} awaiting outcome
             </h2>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             {pending.map(ep => (
-              <div key={ep.id} style={{ background: '#111827', border: '1px solid #1e2d47', borderRadius: 10, padding: 14 }}>
+              <div key={ep.id} style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 10, padding: 14 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
                   <div style={{ minWidth: 240, flex: 1 }}>
-                    <div style={{ fontWeight: 700, color: '#f1f5f9', fontSize: 14 }}>{ep.role} at {ep.company_name}</div>
-                    <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>
+                    <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: 14 }}>{ep.role} at {ep.company_name}</div>
+                    <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>
                       To: {ep.recipient_email} · Sent: {new Date(ep.sent_at).toLocaleDateString()} · Template #{(ep.template_id || 0) + 1}
                     </div>
                     {ep.subject && (
-                      <div style={{ fontSize: 12, color: '#475569', marginTop: 2, fontStyle: 'italic' }}>
+                      <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2, fontStyle: 'italic' }}>
                         "{ep.subject}"
                       </div>
                     )}
@@ -136,7 +136,7 @@ export default function EmailAnalytics() {
                           fontWeight: 600,
                           cursor: submitting[ep.id] ? 'not-allowed' : 'pointer',
                           border: `1px solid ${btn.border}`,
-                          fontFamily: 'Syne,sans-serif',
+                          fontFamily: 'var(--font-sans)',
                           background: btn.color,
                           color: btn.text,
                           transition: 'all 0.15s ease',
@@ -162,34 +162,34 @@ export default function EmailAnalytics() {
       {/* Current AI Strategy */}
       <Card style={{ marginBottom: 20 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-          <h2 style={{ fontSize: 14, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: 1, display: 'flex', alignItems: 'center', gap: 8, margin: 0 }}>
-            <Brain size={14} color="#7c3aed" /> AI-Learned Strategy
+          <h2 style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: 1, display: 'flex', alignItems: 'center', gap: 8, margin: 0 }}>
+            <Brain size={14} color="var(--accent)" /> AI-Learned Strategy
           </h2>
-          {s?.last_analyzed && <span style={{ fontSize: 11, color: '#334155', fontFamily: 'Space Mono,monospace' }}>Updated {new Date(s.last_analyzed).toLocaleDateString()}</span>}
+          {s?.last_analyzed && <span style={{ fontSize: 11, color: 'var(--text-tertiary)', fontFamily: 'var(--font-mono)' }}>Updated {new Date(s.last_analyzed).toLocaleDateString()}</span>}
         </div>
 
         {!s ? (
-          <p style={{ fontSize: 13, color: '#334155' }}>
+          <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
             No strategy yet. Mark outcomes on at least 5 emails, then click "Analyze Now".
-            {metrics?.next_analysis_at && <span style={{ color: '#475569' }}> {metrics.next_analysis_at}.</span>}
+            {metrics?.next_analysis_at && <span style={{ color: 'var(--text-primary)' }}> {metrics.next_analysis_at}.</span>}
           </p>
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
-            <div style={{ background: '#111827', borderRadius: 8, padding: 14, border: '1px solid #1a2236' }}>
-              <p style={{ fontSize: 11, color: '#22c55e', fontWeight: 700, textTransform: 'uppercase', marginBottom: 10 }}>What Works ✓</p>
-              <div style={{ fontSize: 13, color: '#94a3b8', marginBottom: 6 }}>Tone: <strong style={{ color: '#f1f5f9' }}>{s.best_tone?.replace(/_/g, ' ')}</strong></div>
-              <div style={{ fontSize: 13, color: '#94a3b8', marginBottom: 6 }}>Personalization: <strong style={{ color: '#f1f5f9' }}>{s.best_personalization?.replace(/_/g, ' ')}</strong></div>
-              <div style={{ fontSize: 13, color: '#94a3b8', marginBottom: 8 }}>Length: <strong style={{ color: '#f1f5f9' }}>{s.best_length_range} words</strong></div>
+            <div style={{ background: '#f0fdf4', borderRadius: 8, padding: 14, border: '1px solid rgba(34,197,94,0.25)' }}>
+              <p style={{ fontSize: 11, color: '#16a34a', fontWeight: 700, textTransform: 'uppercase', marginBottom: 10 }}>What Works ✓</p>
+              <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 6 }}>Tone: <strong style={{ color: 'var(--text-primary)' }}>{s.best_tone?.replace(/_/g, ' ')}</strong></div>
+              <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 6 }}>Personalization: <strong style={{ color: 'var(--text-primary)' }}>{s.best_personalization?.replace(/_/g, ' ')}</strong></div>
+              <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 8 }}>Length: <strong style={{ color: 'var(--text-primary)' }}>{s.best_length_range} words</strong></div>
               {(s.promote_patterns || []).map((p, i) => (
-                <div key={i} style={{ fontSize: 12, color: '#4ade80', padding: '3px 8px', background: 'rgba(34,197,94,0.08)', borderRadius: 4, marginBottom: 4 }}>+ {p}</div>
+                <div key={i} style={{ fontSize: 12, color: '#15803d', padding: '3px 8px', background: 'rgba(34,197,94,0.15)', borderRadius: 4, marginBottom: 4 }}>+ {p}</div>
               ))}
             </div>
-            <div style={{ background: '#111827', borderRadius: 8, padding: 14, border: '1px solid #1a2236' }}>
-              <p style={{ fontSize: 11, color: '#ef4444', fontWeight: 700, textTransform: 'uppercase', marginBottom: 10 }}>What to Avoid ✗</p>
+            <div style={{ background: '#fef2f2', borderRadius: 8, padding: 14, border: '1px solid rgba(239,68,68,0.25)' }}>
+              <p style={{ fontSize: 11, color: '#dc2626', fontWeight: 700, textTransform: 'uppercase', marginBottom: 10 }}>What to Avoid ✗</p>
               {(s.avoid_patterns || []).map((p, i) => (
-                <div key={i} style={{ fontSize: 12, color: '#f87171', padding: '3px 8px', background: 'rgba(239,68,68,0.08)', borderRadius: 4, marginBottom: 4 }}>- {p}</div>
+                <div key={i} style={{ fontSize: 12, color: '#b91c1c', padding: '3px 8px', background: 'rgba(239,68,68,0.12)', borderRadius: 4, marginBottom: 4 }}>- {p}</div>
               ))}
-              {s.best_opening_style && <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 8 }}>Best opening: {s.best_opening_style}</div>}
+              {s.best_opening_style && <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 8 }}>Best opening: {s.best_opening_style}</div>}
             </div>
           </div>
         )}
@@ -198,17 +198,17 @@ export default function EmailAnalytics() {
       {/* Template scores */}
       {(metrics?.template_scores || []).length > 0 && (
         <Card style={{ marginBottom: 20 }}>
-          <h2 style={{ fontSize: 14, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 14 }}>Template Performance</h2>
+          <h2 style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 14 }}>Template Performance</h2>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {metrics.template_scores.map(t => {
               const pct = Math.round(t.performance_score || 0);
               return (
                 <div key={t.template_id} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                  <span style={{ fontSize: 13, color: '#94a3b8', width: 100, flexShrink: 0 }}>Template #{t.template_id + 1}</span>
-                  <div style={{ flex: 1, height: 8, background: '#1e2d47', borderRadius: 99, overflow: 'hidden' }}>
-                    <div style={{ height: '100%', width: `${pct}%`, background: pct >= 50 ? '#22c55e' : pct >= 30 ? '#f59e0b' : '#ef4444', borderRadius: 99, transition: 'width 0.5s' }} />
+                  <span style={{ fontSize: 13, color: 'var(--text-secondary)', width: 100, flexShrink: 0 }}>Template #{t.template_id + 1}</span>
+                  <div style={{ flex: 1, height: 8, background: 'var(--border)', borderRadius: 99, overflow: 'hidden' }}>
+                    <div style={{ height: '100%', width: `${pct}%`, background: pct >= 50 ? 'var(--success)' : pct >= 30 ? 'var(--warning)' : 'var(--danger)', borderRadius: 99, transition: 'width 0.5s' }} />
                   </div>
-                  <span style={{ fontSize: 12, fontFamily: 'Space Mono,monospace', color: '#64748b', width: 80, textAlign: 'right' }}>
+                  <span style={{ fontSize: 12, fontFamily: 'var(--font-mono)', color: 'var(--text-secondary)', width: 80, textAlign: 'right' }}>
                     {t.sent_count} sent · {t.accepted_count}✓
                   </span>
                   <Badge color={pct >= 50 ? 'green' : pct >= 30 ? 'yellow' : 'red'}>{pct}%</Badge>
@@ -217,19 +217,19 @@ export default function EmailAnalytics() {
               );
             })}
           </div>
-          <p style={{ fontSize: 11, color: '#334155', marginTop: 10 }}>Weight determines how often each template is selected. High performers are used more frequently.</p>
+          <p style={{ fontSize: 11, color: 'var(--text-tertiary)', marginTop: 10 }}>Weight determines how often each template is selected. High performers are used more frequently.</p>
         </Card>
       )}
 
       {/* Top subject lines */}
       {(metrics?.top_subjects || []).length > 0 && (
         <Card>
-          <h2 style={{ fontSize: 14, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 12 }}>Best Subject Lines</h2>
+          <h2 style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 12 }}>Best Subject Lines</h2>
           {metrics.top_subjects.map((s, i) => (
-            <div key={i} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '6px 0', borderBottom: '1px solid #111827' }}>
-              <span style={{ fontSize: 12, color: '#64748b', fontFamily: 'Space Mono,monospace', width: 20 }}>#{i + 1}</span>
-              <span style={{ flex: 1, fontSize: 13, color: '#94a3b8', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.subject}</span>
-              <span style={{ fontSize: 11, color: '#334155' }}>{s.response_count}/{s.sent_count} replies</span>
+            <div key={i} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '6px 0', borderBottom: '1px solid var(--border)' }}>
+              <span style={{ fontSize: 12, color: 'var(--text-tertiary)', fontFamily: 'var(--font-mono)', width: 20 }}>#{i + 1}</span>
+              <span style={{ flex: 1, fontSize: 13, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.subject}</span>
+              <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>{s.response_count}/{s.sent_count} replies</span>
               <Badge color={s.performance_score >= 50 ? 'green' : 'gray'}>{s.performance_score}%</Badge>
             </div>
           ))}

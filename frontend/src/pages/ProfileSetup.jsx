@@ -39,14 +39,14 @@ function TagInput({ label, value = [], onChange, placeholder, hint, onPendingCha
   return (
     <div style={{ marginBottom: '20px' }}>
       {label && <label style={lbl}>{label}</label>}
-      {hint && <p style={{ margin: '0 0 6px', color: '#475569', fontSize: '12px' }}>{hint}</p>}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', background: 'rgba(255,255,255,0.04)', border: '1.5px solid rgba(255,255,255,0.1)', borderRadius: '12px', padding: '10px', minHeight: '48px', cursor: 'text' }}
+      {hint && <p style={{ margin: '0 0 6px', color: 'var(--text-tertiary)', fontSize: '12px' }}>{hint}</p>}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', background: 'var(--surface)', border: '1.5px solid var(--border)', borderRadius: 'var(--r-sm)', padding: '10px 12px', minHeight: '46px', cursor: 'text', boxShadow: 'var(--shadow-xs)' }}
         onClick={e => e.currentTarget.querySelector('input')?.focus()}
       >
         {value.map((t, i) => (
-          <span key={i} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', background: 'rgba(99,102,241,0.2)', color: '#a5b4fc', padding: '3px 10px', borderRadius: '100px', fontSize: '13px', fontWeight: '500' }}>
+          <span key={i} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', background: 'var(--accent-light)', color: 'var(--accent)', border: '1px solid var(--accent-mid)', padding: '3px 10px', borderRadius: 'var(--r-pill)', fontSize: '13px', fontWeight: '600' }}>
             {t}
-            <button type="button" onClick={() => onChange(value.filter((_, j) => j !== i))} style={{ background: 'none', border: 'none', color: '#818cf8', cursor: 'pointer', padding: '0 0 0 2px', lineHeight: 1, fontSize: '14px' }}>×</button>
+            <button type="button" onClick={() => onChange(value.filter((_, j) => j !== i))} style={{ background: 'none', border: 'none', color: 'var(--accent)', cursor: 'pointer', padding: '0 0 0 2px', lineHeight: 1, fontSize: '14px' }}>×</button>
           </span>
         ))}
         <input
@@ -58,7 +58,7 @@ function TagInput({ label, value = [], onChange, placeholder, hint, onPendingCha
           }}
           onKeyDown={addTag}
           placeholder={value.length === 0 ? (placeholder || 'Type and press Enter') : ''}
-          style={{ flex: 1, minWidth: '120px', background: 'none', border: 'none', outline: 'none', color: '#f1f5f9', fontSize: '14px', padding: '0' }}
+          style={{ flex: 1, minWidth: '120px', background: 'none', border: 'none', outline: 'none', color: 'var(--text-primary)', fontSize: '14px', padding: '0' }}
         />
       </div>
     </div>
@@ -72,22 +72,23 @@ function uid() {
 
 // ─── Shared styles ────────────────────────────────────────────────────────────
 
-const lbl = { display: 'block', color: '#94a3b8', fontSize: '13px', marginBottom: '6px', fontWeight: '500' };
+const lbl = { display: 'block', color: 'var(--text-secondary)', fontSize: '13px', marginBottom: '5px', fontWeight: '600' };
 
 const inp = {
-  width: '100%', padding: '12px 14px', borderRadius: '10px',
-  background: 'rgba(255,255,255,0.05)', border: '1.5px solid rgba(255,255,255,0.1)',
-  color: '#f1f5f9', fontSize: '14px', outline: 'none',
+  width: '100%', padding: '11px 14px', borderRadius: 'var(--r-sm)',
+  background: 'var(--surface)', border: '1.5px solid var(--border)',
+  color: 'var(--text-primary)', fontSize: '14px', outline: 'none',
   fontFamily: 'inherit', transition: 'border-color 0.2s', boxSizing: 'border-box',
+  boxShadow: 'var(--shadow-xs)',
 };
 
 const sel = {
   width: '100%',
-  padding: '12px 14px',
-  borderRadius: '10px',
-  background: '#1e293b',
-  border: '1.5px solid #334155',
-  color: '#e2e8f0',
+  padding: '11px 14px',
+  borderRadius: 'var(--r-sm)',
+  background: 'var(--surface)',
+  border: '1.5px solid var(--border)',
+  color: 'var(--text-primary)',
   fontSize: '14px',
   outline: 'none',
   fontFamily: 'inherit',
@@ -95,6 +96,7 @@ const sel = {
   boxSizing: 'border-box',
   cursor: 'pointer',
   appearance: 'auto',
+  boxShadow: 'var(--shadow-xs)',
 };
 
 const row2 = { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' };
@@ -247,18 +249,17 @@ export default function ProfileSetup() {
     toastTimer = setTimeout(() => setToast(t => ({ ...t, show: false })), TOAST_DURATION);
   }, []);
 
-  // Bug 2 fix: Inject global style so native <select> option lists are readable
-  // on dark backgrounds (white-on-white / invisible dropdown options).
+  // Ensure native <select> options display with clean light theme styling
   useEffect(() => {
     const style = document.createElement('style');
     style.id = 'ps-select-options-fix';
     style.innerHTML = `
       select option {
-        background: #1e293b !important;
-        color: #e2e8f0 !important;
+        background: #ffffff !important;
+        color: #0f172a !important;
       }
       select:focus {
-        border-color: #6366f1 !important;
+        border-color: #2563eb !important;
       }
     `;
     document.head.appendChild(style);
@@ -539,26 +540,25 @@ export default function ProfileSetup() {
   // ── Layout ────────────────────────────────────────────────────────────────
 
   const css = `
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
     * { box-sizing: border-box; }
     body { margin: 0; }
-    .ps-input { width:100%; padding:12px 14px; border-radius:10px; background:rgba(255,255,255,0.05); border:1.5px solid rgba(255,255,255,0.1); color:#f1f5f9; font-size:14px; outline:none; font-family:inherit; transition:border-color 0.2s; }
-    .ps-input:focus { border-color:#6366f1; }
-    .ps-input::placeholder { color:#475569; }
-    select.ps-input { background:#1e293b; border-color:#334155; color:#e2e8f0; cursor:pointer; appearance:auto; }
-    select.ps-input:focus { border-color:#6366f1; }
-    select option { background:#1e293b !important; color:#e2e8f0 !important; }
-    .ps-btn { padding:13px 28px; border-radius:10px; border:none; cursor:pointer; font-size:15px; font-weight:600; font-family:inherit; transition:all 0.2s; }
-    .ps-btn-primary { background:linear-gradient(135deg,#6366f1,#8b5cf6); color:#fff; }
-    .ps-btn-primary:hover:not(:disabled) { transform:translateY(-1px); box-shadow:0 6px 20px rgba(99,102,241,0.4); }
+    .ps-input { width:100%; padding:11px 14px; border-radius:var(--r-sm); background:var(--surface); border:1.5px solid var(--border); color:var(--text-primary); font-size:14px; outline:none; font-family:inherit; transition:border-color 0.2s, box-shadow 0.2s; box-shadow:var(--shadow-xs); }
+    .ps-input:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(37,99,235,0.12); }
+    .ps-input::placeholder { color:var(--text-tertiary); }
+    select.ps-input { background:var(--surface); border-color:var(--border); color:var(--text-primary); cursor:pointer; appearance:auto; }
+    select.ps-input:focus { border-color:var(--accent); }
+    select option { background:#ffffff !important; color:#0f172a !important; }
+    .ps-btn { padding:12px 24px; border-radius:var(--r-sm); border:none; cursor:pointer; font-size:14px; font-weight:600; font-family:inherit; transition:all 0.2s var(--ease-out); display:inline-flex; align-items:center; justify-content:center; gap:8px; }
+    .ps-btn-primary { background:var(--accent); color:var(--accent-fg); box-shadow:var(--shadow-accent); border:1px solid var(--accent); }
+    .ps-btn-primary:hover:not(:disabled) { filter:brightness(0.93); transform:translateY(-1px); }
     .ps-btn-primary:disabled { opacity:0.6; cursor:not-allowed; }
-    .ps-btn-outline { background:transparent; color:#94a3b8; border:1.5px solid rgba(255,255,255,0.1); }
-    .ps-btn-outline:hover { border-color:#6366f1; color:#a5b4fc; }
-    .ps-card { background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:16px; margin-bottom:12px; }
-    .ps-toggle { display:inline-flex; border-radius:8px; overflow:hidden; border:1px solid rgba(255,255,255,0.1); }
-    .ps-toggle button { padding:8px 16px; border:none; cursor:pointer; font-size:13px; font-family:inherit; font-weight:500; transition:all 0.2s; }
-    .ps-toggle button.active { background:#6366f1; color:#fff; }
-    .ps-toggle button:not(.active) { background:transparent; color:#64748b; }
+    .ps-btn-outline { background:var(--surface); color:var(--text-secondary); border:1px solid var(--border); box-shadow:var(--shadow-xs); }
+    .ps-btn-outline:hover { border-color:var(--accent); color:var(--accent); background:var(--accent-light); }
+    .ps-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--r-md); padding:18px; margin-bottom:14px; box-shadow:var(--shadow-xs); }
+    .ps-toggle { display:inline-flex; border-radius:var(--r-sm); overflow:hidden; border:1px solid var(--border); background:var(--bg-alt); padding:3px; gap:2px; }
+    .ps-toggle button { padding:6px 14px; border:none; cursor:pointer; font-size:13px; font-family:inherit; font-weight:500; border-radius:var(--r-xs); transition:all 0.15s; }
+    .ps-toggle button.active { background:var(--surface); color:var(--text-primary); font-weight:600; box-shadow:var(--shadow-xs); }
+    .ps-toggle button:not(.active) { background:transparent; color:var(--text-secondary); }
   `;
 
   const pField = (k) => ({ value: personal[k], onChange: e => setPersonal(p => ({ ...p, [k]: e.target.value })), className: 'ps-input' });
@@ -981,18 +981,18 @@ export default function ProfileSetup() {
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: '32px' }}>
             <div style={{ position: 'relative', width: '120px', height: '120px', marginBottom: '16px' }}>
               <svg width="120" height="120" style={{ transform: 'rotate(-90deg)' }}>
-                <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,0.05)" strokeWidth="12" />
-                <circle cx="60" cy="60" r="52" fill="none" stroke={completionPct >= 80 ? '#4ade80' : completionPct >= 50 ? '#6366f1' : '#f97316'}
+                <circle cx="60" cy="60" r="52" fill="none" stroke="var(--border)" strokeWidth="12" />
+                <circle cx="60" cy="60" r="52" fill="none" stroke={completionPct >= 80 ? 'var(--green)' : completionPct >= 50 ? 'var(--accent)' : 'var(--yellow)'}
                   strokeWidth="12" strokeLinecap="round"
                   strokeDasharray={`${(completionPct / 100) * 327} 327`} style={{ transition: 'stroke-dasharray 0.8s' }} />
               </svg>
               <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-                <span style={{ fontSize: '28px', fontWeight: '800', color: '#f1f5f9' }}>{completionPct}%</span>
-                <span style={{ fontSize: '11px', color: '#64748b' }}>complete</span>
+                <span style={{ fontSize: '28px', fontWeight: '800', color: 'var(--text-primary)', fontFamily: 'var(--font-mono)' }}>{completionPct}%</span>
+                <span style={{ fontSize: '11px', color: 'var(--text-tertiary)', fontWeight: 600, textTransform: 'uppercase' }}>complete</span>
               </div>
             </div>
-            <p style={{ color: completionPct >= 80 ? '#4ade80' : '#f97316', fontWeight: '600', margin: 0 }}>
-              {completionPct >= 80 ? '✅ Profile ready! You can proceed to the dashboard.' : `⚠️ Need ${80 - completionPct}% more to unlock dashboard.`}
+            <p style={{ color: completionPct >= 80 ? 'var(--green)' : 'var(--yellow)', fontWeight: '700', margin: 0, fontSize: '15px' }}>
+              {completionPct >= 80 ? '✓ Profile ready! You can proceed to the dashboard.' : `Need ${80 - completionPct}% more to unlock dashboard.`}
             </p>
           </div>
 
@@ -1006,12 +1006,12 @@ export default function ProfileSetup() {
             { key: 'certifications', label: 'Certifications', done: certifications.length >= 1 },
             { key: 'preferences', label: 'Job Preferences', done: parseArr(profile?.preferred_roles).length >= 1 },
           ].map(({ key, label, done }) => (
-            <div key={key} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px', background: done ? 'rgba(74,222,128,0.05)' : 'rgba(249,115,22,0.05)', border: `1px solid ${done ? 'rgba(74,222,128,0.15)' : 'rgba(249,115,22,0.15)'}`, borderRadius: '10px', marginBottom: '8px' }}>
-              <span style={{ color: done ? '#4ade80' : '#f97316', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px' }}>
-                {done ? '✅' : '⚠️'} {label}
+            <div key={key} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px', background: done ? 'var(--green-bg)' : 'var(--yellow-bg)', border: `1px solid ${done ? 'var(--green-border)' : 'var(--yellow-border)'}`, borderRadius: 'var(--r-sm)', marginBottom: '8px' }}>
+              <span style={{ color: done ? 'var(--green)' : 'var(--yellow)', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', fontWeight: 600 }}>
+                {done ? '✓' : '⚠️'} {label}
               </span>
               {!done && (
-                <button type="button" onClick={() => { const stepMap = { personal_info: 1, academic: 4, skills: 9, links: 11, projects: 13, experience: 14, certifications: 16, preferences: 18 }; setStep(stepMap[key] || 1); }} style={{ background: 'rgba(249,115,22,0.15)', border: 'none', color: '#f97316', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontFamily: 'inherit' }}>
+                <button type="button" onClick={() => { const stepMap = { personal_info: 1, academic: 4, skills: 9, links: 11, projects: 13, experience: 14, certifications: 16, preferences: 18 }; setStep(stepMap[key] || 1); }} style={{ background: 'var(--surface)', border: '1px solid var(--border)', color: 'var(--text-primary)', padding: '6px 14px', borderRadius: 'var(--r-xs)', cursor: 'pointer', fontSize: '12px', fontWeight: 600, fontFamily: 'inherit', boxShadow: 'var(--shadow-xs)' }}>
                   Complete Now →
                 </button>
               )}
@@ -1026,10 +1026,10 @@ export default function ProfileSetup() {
 
   if (loading) {
     return (
-      <div style={{ minHeight: '100vh', background: '#0f172a', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ textAlign: 'center', color: '#94a3b8' }}>
-          <div style={{ width: '48px', height: '48px', border: '4px solid rgba(99,102,241,0.2)', borderTopColor: '#6366f1', borderRadius: '50%', margin: '0 auto 16px', animation: 'spin 0.8s linear infinite' }} />
-          <p>Loading your profile…</p>
+      <div style={{ minHeight: '100vh', background: 'var(--bg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ textAlign: 'center', color: 'var(--text-secondary)' }}>
+          <div style={{ width: '48px', height: '48px', border: '4px solid var(--border)', borderTopColor: 'var(--accent)', borderRadius: '50%', margin: '0 auto 16px', animation: 'spin 0.8s linear infinite' }} />
+          <p style={{ fontFamily: 'var(--font-body)', fontWeight: 500 }}>Loading your profile…</p>
         </div>
         <style>{'@keyframes spin { to { transform: rotate(360deg); } }'}</style>
       </div>
@@ -1039,38 +1039,38 @@ export default function ProfileSetup() {
   const progressFill = ((step - 1) / 19) * 100;
 
   return (
-    <div style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%)', fontFamily: "'Inter', sans-serif", color: '#f1f5f9' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--bg)', fontFamily: "var(--font-body)", color: 'var(--text-primary)' }}>
       <style>{css + '@keyframes spin { to { transform: rotate(360deg); } }'}</style>
 
       {/* Toast */}
       {toast.show && (
-        <div style={{ position: 'fixed', top: '20px', right: '20px', zIndex: 9999, background: toast.type === 'error' ? '#7f1d1d' : '#14532d', border: `1px solid ${toast.type === 'error' ? '#ef4444' : '#4ade80'}`, color: toast.type === 'error' ? '#fca5a5' : '#bbf7d0', padding: '12px 20px', borderRadius: '10px', fontSize: '14px', fontWeight: '500', boxShadow: '0 8px 25px rgba(0,0,0,0.4)', maxWidth: '360px' }}>
+        <div style={{ position: 'fixed', top: '20px', right: '20px', zIndex: 9999, background: toast.type === 'error' ? 'var(--red-bg)' : 'var(--green-bg)', border: `1px solid ${toast.type === 'error' ? 'var(--red-border)' : 'var(--green-border)'}`, color: toast.type === 'error' ? 'var(--red)' : 'var(--green)', padding: '12px 20px', borderRadius: 'var(--r-md)', fontSize: '14px', fontWeight: '600', boxShadow: 'var(--shadow-lg)', maxWidth: '360px' }}>
           {toast.msg}
         </div>
       )}
 
       {/* Header */}
-      <div style={{ position: 'sticky', top: 0, zIndex: 100, background: 'rgba(15,23,42,0.95)', backdropFilter: 'blur(12px)', borderBottom: '1px solid rgba(255,255,255,0.06)', padding: '16px 24px' }}>
+      <div style={{ position: 'sticky', top: 0, zIndex: 100, background: 'rgba(255,255,255,0.95)', backdropFilter: 'blur(12px)', borderBottom: '1px solid var(--border)', padding: '16px 24px', boxShadow: 'var(--shadow-xs)' }}>
         <div style={{ maxWidth: '720px', margin: '0 auto' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
             <div>
-              <span style={{ color: '#a5b4fc', fontSize: '13px', fontWeight: '600' }}>Step {step} of 20</span>
-              <span style={{ color: '#475569', fontSize: '13px', margin: '0 8px' }}>—</span>
-              <span style={{ color: '#f1f5f9', fontSize: '13px', fontWeight: '500' }}>{STEP_NAMES[step - 1]}</span>
+              <span style={{ color: 'var(--accent)', fontSize: '13px', fontWeight: '700' }}>Step {step} of 20</span>
+              <span style={{ color: 'var(--text-tertiary)', fontSize: '13px', margin: '0 8px' }}>—</span>
+              <span style={{ color: 'var(--text-primary)', fontSize: '13px', fontWeight: '600' }}>{STEP_NAMES[step - 1]}</span>
             </div>
-            <span style={{ color: completionPct >= 80 ? '#4ade80' : '#6366f1', fontSize: '13px', fontWeight: '700' }}>{completionPct}% Complete</span>
+            <span style={{ color: completionPct >= 80 ? 'var(--green)' : 'var(--accent)', fontSize: '13px', fontWeight: '700', fontFamily: 'var(--font-mono)' }}>{completionPct}% Complete</span>
           </div>
-          <div style={{ height: '6px', background: 'rgba(255,255,255,0.06)', borderRadius: '100px', overflow: 'hidden' }}>
-            <div style={{ height: '100%', width: `${progressFill}%`, background: 'linear-gradient(90deg, #6366f1, #8b5cf6)', borderRadius: '100px', transition: 'width 0.4s' }} />
+          <div style={{ height: '6px', background: 'var(--border)', borderRadius: '100px', overflow: 'hidden' }}>
+            <div style={{ height: '100%', width: `${progressFill}%`, background: 'var(--accent)', borderRadius: '100px', transition: 'width 0.4s' }} />
           </div>
         </div>
       </div>
 
       {/* Card */}
       <div style={{ maxWidth: '720px', margin: '40px auto', padding: '0 24px 120px' }}>
-        <div style={{ background: 'rgba(15,23,42,0.7)', backdropFilter: 'blur(16px)', border: '1px solid rgba(99,102,241,0.15)', borderRadius: '20px', padding: '40px' }}>
-          <h2 style={{ margin: '0 0 6px', fontSize: '22px', fontWeight: '700', color: '#f1f5f9' }}>{STEP_NAMES[step - 1]}</h2>
-          <p style={{ margin: '0 0 28px', color: '#64748b', fontSize: '14px' }}>
+        <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--r-xl)', padding: '40px', boxShadow: 'var(--shadow-sm)' }}>
+          <h2 style={{ margin: '0 0 6px', fontSize: '22px', fontWeight: '800', color: 'var(--text-primary)', fontFamily: 'var(--font-heading)' }}>{STEP_NAMES[step - 1]}</h2>
+          <p style={{ margin: '0 0 28px', color: 'var(--text-secondary)', fontSize: '14px', lineHeight: 1.5 }}>
             {step < 20 ? 'Fill in the details below and click Save & Continue.' : 'Review your profile completeness before going to the dashboard.'}
           </p>
           {renderStep()}
@@ -1078,17 +1078,17 @@ export default function ProfileSetup() {
       </div>
 
       {/* Bottom nav */}
-      <div style={{ position: 'fixed', bottom: 0, left: 0, right: 0, background: 'rgba(15,23,42,0.97)', backdropFilter: 'blur(16px)', borderTop: '1px solid rgba(255,255,255,0.06)', padding: '16px 24px' }}>
+      <div style={{ position: 'fixed', bottom: 0, left: 0, right: 0, background: 'rgba(255,255,255,0.95)', backdropFilter: 'blur(16px)', borderTop: '1px solid var(--border)', padding: '16px 24px', boxShadow: '0 -4px 16px rgba(15,23,42,0.04)' }}>
         <div style={{ maxWidth: '720px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
           <button type="button" className="ps-btn ps-btn-outline" style={{ visibility: step === 1 ? 'hidden' : 'visible' }} onClick={() => setStep(s => s - 1)}>
             ← Back
           </button>
           <div style={{ display: 'flex', gap: '10px' }}>
             <button type="button" className="ps-btn ps-btn-outline" disabled={saving} onClick={async () => { await handleSave(); setStep(s => s); }}>
-              {saving ? '⏳' : '💾'} Save Progress
+              {saving ? 'Saving…' : 'Save Progress'}
             </button>
             <button type="button" id="profile-save-continue-btn" className="ps-btn ps-btn-primary" disabled={saving} onClick={handleSave}>
-              {saving ? '⏳ Saving…' : step === 20 ? (completionPct >= 80 ? '✓ Go to Dashboard' : `Need ${80 - completionPct}% more`) : 'Save & Continue →'}
+              {saving ? 'Saving…' : step === 20 ? (completionPct >= 80 ? 'Go to Dashboard →' : `Need ${80 - completionPct}% more`) : 'Save & Continue →'}
             </button>
           </div>
         </div>
@@ -1107,18 +1107,18 @@ function ProjectsStep({ projects, onAdd, onRemove, saving }) {
   return (
     <div>
       {projects.length === 0 && !open && (
-        <div style={{ textAlign: 'center', padding: '40px', border: '1.5px dashed rgba(255,255,255,0.1)', borderRadius: '12px', marginBottom: '20px' }}>
-          <span style={{ fontSize: '40px' }}>💡</span>
-          <p style={{ color: '#64748b', marginTop: '12px' }}>No projects added yet. Add at least one project to boost your profile.</p>
+        <div style={{ textAlign: 'center', padding: '40px', border: '1.5px dashed var(--border)', borderRadius: 'var(--r-md)', background: 'var(--bg-alt)', marginBottom: '20px' }}>
+          <span style={{ fontSize: '36px' }}>💡</span>
+          <p style={{ color: 'var(--text-secondary)', marginTop: '12px', fontSize: '14px' }}>No projects added yet. Add at least one project to boost your profile.</p>
         </div>
       )}
       {projects.map(p => (
         <div key={p.id} className="ps-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <div>
-            <p style={{ margin: '0 0 4px', fontWeight: '600', color: '#f1f5f9' }}>{p.title}</p>
-            <p style={{ margin: 0, color: '#64748b', fontSize: '13px' }}>{p.description?.slice(0, 80)}{p.description?.length > 80 ? '…' : ''}</p>
+            <p style={{ margin: '0 0 4px', fontWeight: '700', color: 'var(--text-primary)' }}>{p.title}</p>
+            <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '13px' }}>{p.description?.slice(0, 80)}{p.description?.length > 80 ? '…' : ''}</p>
           </div>
-          <button type="button" onClick={() => onRemove(p.id)} disabled={saving} style={{ background: 'rgba(239,68,68,0.15)', border: 'none', color: '#ef4444', padding: '6px 10px', borderRadius: '8px', cursor: 'pointer', fontSize: '12px', whiteSpace: 'nowrap' }}>× Remove</button>
+          <button type="button" onClick={() => onRemove(p.id)} disabled={saving} style={{ background: 'var(--red-bg)', border: '1px solid var(--red-border)', color: 'var(--red)', padding: '6px 12px', borderRadius: 'var(--r-xs)', cursor: 'pointer', fontSize: '12px', fontWeight: 600, whiteSpace: 'nowrap' }}>× Remove</button>
         </div>
       ))}
       {open ? (
@@ -1138,7 +1138,7 @@ function ProjectsStep({ projects, onAdd, onRemove, saving }) {
           <Field label="Outcome"><input {...f('outcome')} placeholder="Reduced load time by 40%" /></Field>
           <div style={{ display: 'flex', gap: '10px', marginTop: '8px' }}>
             <button type="button" className="ps-btn ps-btn-primary" disabled={saving || !form.title} onClick={async () => { await onAdd(form); setForm({ title: '', description: '', technologies: [], user_role: '', duration: '', github_url: '', live_demo_url: '', key_features: '', outcome: '', is_team_project: false, team_size: 1 }); setOpen(false); }}>
-              {saving ? '⏳' : '+ Add Project'}
+              {saving ? 'Adding…' : '+ Add Project'}
             </button>
             <button type="button" className="ps-btn ps-btn-outline" onClick={() => setOpen(false)}>Cancel</button>
           </div>
@@ -1157,8 +1157,8 @@ function ExperienceStep({ experience, onAdd, onRemove, saving, fresher, onFreshe
 
   return (
     <div>
-      <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', marginBottom: '16px', color: '#94a3b8', fontSize: '14px' }}>
-        <input type="checkbox" checked={fresher} onChange={e => onFresherChange(e.target.checked)} style={{ accentColor: '#6366f1' }} />
+      <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', marginBottom: '16px', color: 'var(--text-secondary)', fontSize: '14px', fontWeight: 500 }}>
+        <input type="checkbox" checked={fresher} onChange={e => onFresherChange(e.target.checked)} style={{ accentColor: 'var(--accent)' }} />
         I am a Fresher (no work experience)
       </label>
       {!fresher && (
@@ -1166,10 +1166,10 @@ function ExperienceStep({ experience, onAdd, onRemove, saving, fresher, onFreshe
           {experience.map(e => (
             <div key={e.id} className="ps-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <div>
-                <p style={{ margin: '0 0 4px', fontWeight: '600', color: '#f1f5f9' }}>{e.job_title} @ {e.company_name}</p>
-                <p style={{ margin: 0, color: '#64748b', fontSize: '13px' }}>{e.employment_type} · {e.start_date} – {e.is_current ? 'Present' : e.end_date}</p>
+                <p style={{ margin: '0 0 4px', fontWeight: '700', color: 'var(--text-primary)' }}>{e.job_title} @ {e.company_name}</p>
+                <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '13px' }}>{e.employment_type} · {e.start_date} – {e.is_current ? 'Present' : e.end_date}</p>
               </div>
-              <button type="button" onClick={() => onRemove(e.id)} disabled={saving} style={{ background: 'rgba(239,68,68,0.15)', border: 'none', color: '#ef4444', padding: '6px 10px', borderRadius: '8px', cursor: 'pointer', fontSize: '12px' }}>× Remove</button>
+              <button type="button" onClick={() => onRemove(e.id)} disabled={saving} style={{ background: 'var(--red-bg)', border: '1px solid var(--red-border)', color: 'var(--red)', padding: '6px 12px', borderRadius: 'var(--r-xs)', cursor: 'pointer', fontSize: '12px', fontWeight: 600 }}>× Remove</button>
             </div>
           ))}
           {open ? (
@@ -1191,15 +1191,15 @@ function ExperienceStep({ experience, onAdd, onRemove, saving, fresher, onFreshe
                 <Field label="Start Date"><input type="month" {...f('start_date')} /></Field>
                 <Field label="End Date"><input type="month" {...f('end_date')} disabled={form.is_current} /></Field>
               </div>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', color: '#94a3b8', fontSize: '14px', marginBottom: '12px' }}>
-                <input type="checkbox" checked={form.is_current} onChange={e => setForm(p => ({ ...p, is_current: e.target.checked }))} style={{ accentColor: '#6366f1' }} />
+              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', color: 'var(--text-secondary)', fontSize: '14px', marginBottom: '12px' }}>
+                <input type="checkbox" checked={form.is_current} onChange={e => setForm(p => ({ ...p, is_current: e.target.checked }))} style={{ accentColor: 'var(--accent)' }} />
                 Currently working here
               </label>
               <Field label="Responsibilities"><textarea {...f('responsibilities')} className="ps-input" style={{ height: '80px', resize: 'vertical' }} /></Field>
               <TagInput label="Technologies Used" value={form.technologies} onChange={v => setForm(p => ({ ...p, technologies: v }))} />
               <div style={{ display: 'flex', gap: '10px', marginTop: '8px' }}>
                 <button type="button" className="ps-btn ps-btn-primary" disabled={saving || !form.company_name || !form.job_title} onClick={async () => { await onAdd(form); setForm({ company_name: '', job_title: '', employment_type: '', start_date: '', end_date: '', is_current: false, location: '', responsibilities: '', technologies: [] }); setOpen(false); }}>
-                  {saving ? '⏳' : '+ Add'}
+                  {saving ? 'Adding…' : '+ Add'}
                 </button>
                 <button type="button" className="ps-btn ps-btn-outline" onClick={() => setOpen(false)}>Cancel</button>
               </div>
@@ -1221,8 +1221,8 @@ function CertificationsStep({ certs, onAdd, onRemove, saving }) {
 
   return (
     <div>
-      <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', marginBottom: '16px', color: '#94a3b8', fontSize: '14px' }}>
-        <input type="checkbox" checked={skip} onChange={e => setSkip(e.target.checked)} style={{ accentColor: '#6366f1' }} />
+      <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', marginBottom: '16px', color: 'var(--text-secondary)', fontSize: '14px', fontWeight: 500 }}>
+        <input type="checkbox" checked={skip} onChange={e => setSkip(e.target.checked)} style={{ accentColor: 'var(--accent)' }} />
         No Certifications (skip this section)
       </label>
       {!skip && (
@@ -1230,10 +1230,10 @@ function CertificationsStep({ certs, onAdd, onRemove, saving }) {
           {certs.map(c => (
             <div key={c.id} className="ps-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <div>
-                <p style={{ margin: '0 0 4px', fontWeight: '600', color: '#f1f5f9' }}>{c.name}</p>
-                <p style={{ margin: 0, color: '#64748b', fontSize: '13px' }}>{c.issuing_org} · {c.issue_date}</p>
+                <p style={{ margin: '0 0 4px', fontWeight: '700', color: 'var(--text-primary)' }}>{c.name}</p>
+                <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '13px' }}>{c.issuing_org} · {c.issue_date}</p>
               </div>
-              <button type="button" onClick={() => onRemove(c.id)} disabled={saving} style={{ background: 'rgba(239,68,68,0.15)', border: 'none', color: '#ef4444', padding: '6px 10px', borderRadius: '8px', cursor: 'pointer', fontSize: '12px' }}>× Remove</button>
+              <button type="button" onClick={() => onRemove(c.id)} disabled={saving} style={{ background: 'var(--red-bg)', border: '1px solid var(--red-border)', color: 'var(--red)', padding: '6px 12px', borderRadius: 'var(--r-xs)', cursor: 'pointer', fontSize: '12px', fontWeight: 600 }}>× Remove</button>
             </div>
           ))}
           {open ? (
@@ -1252,7 +1252,7 @@ function CertificationsStep({ certs, onAdd, onRemove, saving }) {
               </div>
               <div style={{ display: 'flex', gap: '10px', marginTop: '8px' }}>
                 <button type="button" className="ps-btn ps-btn-primary" disabled={saving || !form.name || !form.issuing_org} onClick={async () => { await onAdd(form); setForm({ name: '', issuing_org: '', issue_date: '', expiry_date: '', credential_id: '', credential_url: '' }); setOpen(false); }}>
-                  {saving ? '⏳' : '+ Add'}
+                  {saving ? 'Adding…' : '+ Add'}
                 </button>
                 <button type="button" className="ps-btn ps-btn-outline" onClick={() => setOpen(false)}>Cancel</button>
               </div>
@@ -1274,8 +1274,8 @@ function AchievementsStep({ achievements, onAdd, onRemove, saving }) {
 
   return (
     <div>
-      <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', marginBottom: '16px', color: '#94a3b8', fontSize: '14px' }}>
-        <input type="checkbox" checked={skip} onChange={e => setSkip(e.target.checked)} style={{ accentColor: '#6366f1' }} />
+      <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', marginBottom: '16px', color: 'var(--text-secondary)', fontSize: '14px', fontWeight: 500 }}>
+        <input type="checkbox" checked={skip} onChange={e => setSkip(e.target.checked)} style={{ accentColor: 'var(--accent)' }} />
         No Achievements to add
       </label>
       {!skip && (
@@ -1283,10 +1283,10 @@ function AchievementsStep({ achievements, onAdd, onRemove, saving }) {
           {achievements.map(a => (
             <div key={a.id} className="ps-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <div>
-                <p style={{ margin: '0 0 4px', fontWeight: '600', color: '#f1f5f9' }}>{a.title}</p>
-                <p style={{ margin: 0, color: '#64748b', fontSize: '13px' }}>{a.type} · {a.organization} · {a.date}</p>
+                <p style={{ margin: '0 0 4px', fontWeight: '700', color: 'var(--text-primary)' }}>{a.title}</p>
+                <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '13px' }}>{a.type} · {a.organization} · {a.date}</p>
               </div>
-              <button type="button" onClick={() => onRemove(a.id)} disabled={saving} style={{ background: 'rgba(239,68,68,0.15)', border: 'none', color: '#ef4444', padding: '6px 10px', borderRadius: '8px', cursor: 'pointer', fontSize: '12px' }}>× Remove</button>
+              <button type="button" onClick={() => onRemove(a.id)} disabled={saving} style={{ background: 'var(--red-bg)', border: '1px solid var(--red-border)', color: 'var(--red)', padding: '6px 12px', borderRadius: 'var(--r-xs)', cursor: 'pointer', fontSize: '12px', fontWeight: 600 }}>× Remove</button>
             </div>
           ))}
           {open ? (
@@ -1308,7 +1308,7 @@ function AchievementsStep({ achievements, onAdd, onRemove, saving }) {
               <Field label="URL"><input {...f('url')} type="url" /></Field>
               <div style={{ display: 'flex', gap: '10px', marginTop: '8px' }}>
                 <button type="button" className="ps-btn ps-btn-primary" disabled={saving || !form.title} onClick={async () => { await onAdd(form); setForm({ type: '', title: '', description: '', date: '', organization: '', url: '' }); setOpen(false); }}>
-                  {saving ? '⏳' : '+ Add'}
+                  {saving ? 'Adding…' : '+ Add'}
                 </button>
                 <button type="button" className="ps-btn ps-btn-outline" onClick={() => setOpen(false)}>Cancel</button>
               </div>

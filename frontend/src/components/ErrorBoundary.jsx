@@ -17,23 +17,23 @@ export class ErrorBoundary extends React.Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div style={{ minHeight: '100vh', background: '#090c10', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-          <div style={{ maxWidth: 480, textAlign: 'center' }}>
+        <div style={{ minHeight: '100vh', background: 'var(--bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, fontFamily: 'var(--font-sans)' }}>
+          <div style={{ maxWidth: 480, textAlign: 'center', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 16, padding: 32, boxShadow: 'var(--shadow-md)' }}>
             <div style={{ fontSize: 48, marginBottom: 16 }}>⚠️</div>
-            <h1 style={{ fontFamily: 'Syne,sans-serif', fontWeight: 800, fontSize: 22, color: '#f1f5f9', marginBottom: 10 }}>
+            <h1 style={{ fontFamily: 'var(--font-sans)', fontWeight: 800, fontSize: 22, color: 'var(--text-primary)', marginBottom: 10 }}>
               Something went wrong
             </h1>
-            <p style={{ color: '#475569', fontSize: 14, marginBottom: 24, lineHeight: 1.6 }}>
+            <p style={{ color: 'var(--text-secondary)', fontSize: 14, marginBottom: 24, lineHeight: 1.6 }}>
               An unexpected error occurred. Please refresh the page. If the problem persists, try clearing your browser cache.
             </p>
-            <div style={{ background: '#111827', border: '1px solid #1e2d47', borderRadius: 8, padding: '12px 16px', marginBottom: 24, textAlign: 'left' }}>
-              <code style={{ fontFamily: 'Space Mono,monospace', fontSize: 11, color: '#ef4444' }}>
+            <div style={{ background: '#fef2f2', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 8, padding: '12px 16px', marginBottom: 24, textAlign: 'left' }}>
+              <code style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: '#b91c1c' }}>
                 {this.state.error?.message || 'Unknown error'}
               </code>
             </div>
             <button
               onClick={() => window.location.reload()}
-              style={{ background: 'linear-gradient(135deg,#2563eb,#1d4ed8)', color: '#fff', border: 'none', borderRadius: 8, padding: '10px 24px', fontFamily: 'Syne,sans-serif', fontWeight: 700, fontSize: 14, cursor: 'pointer' }}
+              style={{ background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: 8, padding: '10px 24px', fontFamily: 'var(--font-sans)', fontWeight: 700, fontSize: 14, cursor: 'pointer', boxShadow: 'var(--shadow-sm)' }}
             >
               Reload Page
             </button>

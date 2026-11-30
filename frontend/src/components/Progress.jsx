@@ -37,8 +37,8 @@ export function AIThinking({ messages = [], active = true }) {
 
   return (
     <div style={{
-      background: '#0d1117', border: '1px solid rgba(37,99,235,0.3)', borderRadius: 12,
-      padding: '24px 28px', textAlign: 'center'
+      background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12,
+      padding: '24px 28px', textAlign: 'center', boxShadow: 'var(--shadow-sm)'
     }}>
       {/* Animated rings */}
       <div style={{ position: 'relative', width: 64, height: 64, margin: '0 auto 20px' }}>
@@ -49,7 +49,7 @@ export function AIThinking({ messages = [], active = true }) {
             animation: `pulse${i} ${1.2 + i * 0.4}s ease-in-out infinite alternate`,
           }} />
         ))}
-        <div style={{ position: 'absolute', inset: 24, borderRadius: '50%', background: '#2563eb', boxShadow: '0 0 16px #2563eb' }} />
+        <div style={{ position: 'absolute', inset: 24, borderRadius: '50%', background: 'var(--accent)', boxShadow: '0 0 16px rgba(37,99,235,0.4)' }} />
         <style>{`
           @keyframes pulse0 { to { transform: scale(1.1); opacity: 0.4; } }
           @keyframes pulse1 { to { transform: scale(1.08); opacity: 0.3; } }
@@ -58,19 +58,18 @@ export function AIThinking({ messages = [], active = true }) {
       </div>
 
       {/* Status text */}
-      <p style={{ fontFamily: 'Space Mono,monospace', fontSize: 13, color: '#60a5fa', marginBottom: 16, minHeight: 20 }}>
+      <p style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--accent)', marginBottom: 16, minHeight: 20, fontWeight: 600 }}>
         {allMsgs[msgIdx]}
       </p>
 
       {/* Progress bar */}
-      <div style={{ background: '#111827', borderRadius: 99, height: 6, overflow: 'hidden' }}>
+      <div style={{ background: 'var(--border)', borderRadius: 99, height: 6, overflow: 'hidden' }}>
         <div style={{
-          height: '100%', borderRadius: 99, background: 'linear-gradient(90deg, #1d4ed8, #3b82f6)',
+          height: '100%', borderRadius: 99, background: 'linear-gradient(90deg, var(--accent), #7c3aed)',
           width: `${progress}%`, transition: 'width 0.4s ease',
-          boxShadow: '0 0 8px rgba(59,130,246,0.6)'
         }} />
       </div>
-      <p style={{ fontSize: 11, color: '#334155', marginTop: 8, fontFamily: 'Space Mono,monospace' }}>
+      <p style={{ fontSize: 11, color: 'var(--text-tertiary)', marginTop: 8, fontFamily: 'var(--font-mono)' }}>
         {Math.round(progress)}% complete
       </p>
     </div>
@@ -86,26 +85,26 @@ export function StepProgress({ steps, current }) {
       {steps.map((step, i) => {
         const done = i < current;
         const active = i === current;
-        const color = done ? '#22c55e' : active ? '#3b82f6' : '#1e2d47';
+        const color = done ? 'var(--success)' : active ? 'var(--accent)' : 'var(--border)';
         return (
           <React.Fragment key={i}>
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, flex: 1 }}>
               <div style={{
                 width: 32, height: 32, borderRadius: '50%',
-                background: done ? 'rgba(34,197,94,0.15)' : active ? 'rgba(59,130,246,0.15)' : '#111827',
+                background: done ? 'rgba(34,197,94,0.12)' : active ? 'var(--accent-subtle)' : 'var(--bg-alt)',
                 border: `2px solid ${color}`, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontSize: 12, fontWeight: 700, color,
-                boxShadow: active ? `0 0 12px rgba(59,130,246,0.3)` : 'none',
+                fontSize: 12, fontWeight: 700, color: done ? '#15803d' : active ? 'var(--accent)' : 'var(--text-tertiary)',
+                boxShadow: active ? `0 0 12px rgba(37,99,235,0.2)` : 'none',
                 transition: 'all 0.3s'
               }}>
                 {done ? '✓' : i + 1}
               </div>
-              <span style={{ fontSize: 11, color: active ? '#93c5fd' : done ? '#4ade80' : '#334155', textAlign: 'center', maxWidth: 80 }}>
+              <span style={{ fontSize: 11, color: active ? 'var(--accent)' : done ? '#15803d' : 'var(--text-tertiary)', textAlign: 'center', maxWidth: 80, fontWeight: active ? 600 : 400 }}>
                 {step}
               </span>
             </div>
             {i < steps.length - 1 && (
-              <div style={{ height: 2, flex: 0.5, background: done ? '#22c55e' : '#1e2d47', marginBottom: 24, transition: 'background 0.3s' }} />
+              <div style={{ height: 2, flex: 0.5, background: done ? 'var(--success)' : 'var(--border)', marginBottom: 24, transition: 'background 0.3s' }} />
             )}
           </React.Fragment>
         );

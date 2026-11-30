@@ -181,48 +181,49 @@ export default function ResumeAnalyzer() {
   const totalSuggestions = additionsCount + subtractionsCount + modificationsCount;
 
   return (
-    <div style={{ maxWidth: 880, margin: '0 auto', padding: '12px 0 48px', fontFamily: 'Inter, sans-serif' }}>
+    <div style={{ maxWidth: 880, margin: '0 auto', padding: '12px 0 48px', fontFamily: 'var(--font-sans)' }}>
       {/* Header */}
       <div style={{ marginBottom: 28 }}>
         <div style={{
           display: 'inline-flex', alignItems: 'center', gap: 6,
-          background: 'rgba(124,58,237,0.12)', border: '1px solid rgba(124,58,237,0.3)',
-          borderRadius: 20, padding: '4px 14px', fontSize: 12, color: '#a78bfa', fontWeight: 600, marginBottom: 12
+          background: 'var(--accent-subtle)', border: '1px solid rgba(37,99,235,0.2)',
+          borderRadius: 20, padding: '4px 14px', fontSize: 12, color: 'var(--accent)', fontWeight: 600, marginBottom: 12
         }}>
           <ScanSearch size={14} /> AI Resume Diagnostic & Optimizer
         </div>
-        <h1 style={{ fontSize: 26, fontWeight: 800, color: '#f8fafc', margin: 0 }}>
+        <h1 style={{ fontSize: 26, fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
           Resume Analyzer
         </h1>
-        <p style={{ color: '#94a3b8', fontSize: 14, marginTop: 6, margin: 0 }}>
+        <p style={{ color: 'var(--text-secondary)', fontSize: 14, marginTop: 6, margin: 0 }}>
           Get an honest, recruiter-grade ATS evaluation with actionable additions, subtractions, and 1-click optimization.
         </p>
       </div>
 
       {/* STATE 1: Resume Selection & Start */}
       {state === 1 && (
-        <div style={{ background: '#0d1117', border: '1px solid #1a2236', borderRadius: 14, padding: 28 }}>
-          <h2 style={{ fontSize: 18, fontWeight: 700, color: '#f1f5f9', marginTop: 0, marginBottom: 6 }}>
+        <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 14, padding: 28, boxShadow: 'var(--shadow-sm)' }}>
+          <h2 style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', marginTop: 0, marginBottom: 6 }}>
             Select Resume to Analyze
           </h2>
-          <p style={{ color: '#64748b', fontSize: 13, marginBottom: 24 }}>
+          <p style={{ color: 'var(--text-secondary)', fontSize: 13, marginBottom: 24 }}>
             Choose from your uploaded resumes or upload a new one in the Resume Manager.
           </p>
 
           {resumes.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '36px 16px', background: '#090c10', borderRadius: 10, border: '1px dashed #1e293b', marginBottom: 20 }}>
-              <UploadCloud size={36} color="#64748b" style={{ marginBottom: 10 }} />
-              <p style={{ color: '#cbd5e1', fontSize: 14, fontWeight: 600, margin: '0 0 6px 0' }}>
+            <div style={{ textAlign: 'center', padding: '36px 16px', background: 'var(--bg-alt)', borderRadius: 10, border: '1px dashed var(--border)', marginBottom: 20 }}>
+              <UploadCloud size={36} color="var(--text-tertiary)" style={{ marginBottom: 10 }} />
+              <p style={{ color: 'var(--text-primary)', fontSize: 14, fontWeight: 600, margin: '0 0 6px 0' }}>
                 No resumes found
               </p>
-              <p style={{ color: '#64748b', fontSize: 13, margin: '0 0 16px 0' }}>
+              <p style={{ color: 'var(--text-secondary)', fontSize: 13, margin: '0 0 16px 0' }}>
                 Please upload a resume first before running analysis.
               </p>
               <button
                 onClick={() => navigate('/resume')}
                 style={{
-                  background: 'linear-gradient(135deg, #2563eb, #7c3aed)', color: '#fff', border: 'none',
-                  borderRadius: 8, padding: '10px 18px', fontSize: 13, fontWeight: 600, cursor: 'pointer'
+                  background: 'var(--accent)', color: '#fff', border: 'none',
+                  borderRadius: 8, padding: '10px 18px', fontSize: 13, fontWeight: 600, cursor: 'pointer',
+                  boxShadow: 'var(--shadow-sm)'
                 }}
               >
                 Go to Resume Manager
@@ -230,19 +231,19 @@ export default function ResumeAnalyzer() {
             </div>
           ) : (
             <div style={{ marginBottom: 28 }}>
-              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#cbd5e1', marginBottom: 8 }}>
+              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 8 }}>
                 Choose Resume
               </label>
               <select
                 value={selectedResumeId}
                 onChange={(e) => setSelectedResumeId(e.target.value)}
                 style={{
-                  width: '100%', boxSizing: 'border-box', background: '#090c10', border: '1px solid #1e293b',
-                  borderRadius: 8, padding: '12px 14px', color: '#f8fafc', fontSize: 14, outline: 'none'
+                  width: '100%', boxSizing: 'border-box', background: 'var(--surface)', border: '1px solid var(--border)',
+                  borderRadius: 8, padding: '12px 14px', color: 'var(--text-primary)', fontSize: 14, outline: 'none'
                 }}
               >
                 {resumes.map((r) => (
-                  <option key={r.id} value={r.id}>
+                  <option key={r.id} value={r.id} style={{ background: 'var(--surface)', color: 'var(--text-primary)' }}>
                     {r.filename} {r.is_active ? '★ (Active)' : ''} — {new Date(r.created_at).toLocaleDateString()}
                   </option>
                 ))}
@@ -257,11 +258,12 @@ export default function ResumeAnalyzer() {
                 disabled={isSubmitting || !selectedResumeId}
                 style={{
                   display: 'inline-flex', alignItems: 'center', gap: 8,
-                  background: 'linear-gradient(135deg, #2563eb, #7c3aed)',
+                  background: 'var(--accent)',
                   color: '#fff', border: 'none', borderRadius: 8,
                   padding: '12px 24px', fontSize: 14, fontWeight: 600,
                   cursor: isSubmitting || !selectedResumeId ? 'not-allowed' : 'pointer',
-                  opacity: isSubmitting || !selectedResumeId ? 0.6 : 1
+                  opacity: isSubmitting || !selectedResumeId ? 0.6 : 1,
+                  boxShadow: 'var(--shadow-sm)'
                 }}
               >
                 {isSubmitting ? (
@@ -281,14 +283,14 @@ export default function ResumeAnalyzer() {
 
       {/* STATE 1B: Answer Targeted Questions */}
       {state === 1.5 && (
-        <div style={{ background: '#0d1117', border: '1px solid #1a2236', borderRadius: 14, padding: 28 }}>
+        <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 14, padding: 28, boxShadow: 'var(--shadow-sm)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-            <Sparkles size={20} color="#a78bfa" />
-            <h2 style={{ fontSize: 18, fontWeight: 700, color: '#f1f5f9', margin: 0 }}>
+            <Sparkles size={20} color="var(--accent)" />
+            <h2 style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
               Tell us about your goals
             </h2>
           </div>
-          <p style={{ color: '#64748b', fontSize: 13, marginBottom: 24 }}>
+          <p style={{ color: 'var(--text-secondary)', fontSize: 13, marginBottom: 24 }}>
             Answering these brief questions allows Gemini to benchmark your resume specifically for your intended target.
           </p>
 
@@ -297,8 +299,8 @@ export default function ResumeAnalyzer() {
               {questions.map((q, idx) => {
                 const qKey = q.id || `q_${idx}`;
                 return (
-                  <div key={qKey} style={{ background: '#090c10', border: '1px solid #1a2236', borderRadius: 10, padding: 18 }}>
-                    <label style={{ display: 'block', fontSize: 14, fontWeight: 600, color: '#f1f5f9', marginBottom: 10 }}>
+                  <div key={qKey} style={{ background: 'var(--bg-alt)', border: '1px solid var(--border)', borderRadius: 10, padding: 18 }}>
+                    <label style={{ display: 'block', fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 10 }}>
                       {idx + 1}. {q.question}
                     </label>
 
@@ -307,13 +309,13 @@ export default function ResumeAnalyzer() {
                         value={answers[qKey] || ''}
                         onChange={(e) => setAnswers({ ...answers, [qKey]: e.target.value })}
                         style={{
-                          width: '100%', boxSizing: 'border-box', background: '#0d1117', border: '1px solid #1e293b',
-                          borderRadius: 8, padding: '10px 12px', color: '#f8fafc', fontSize: 13, outline: 'none'
+                          width: '100%', boxSizing: 'border-box', background: 'var(--surface)', border: '1px solid var(--border)',
+                          borderRadius: 8, padding: '10px 12px', color: 'var(--text-primary)', fontSize: 13, outline: 'none'
                         }}
                       >
                         <option value="">Select an option...</option>
                         {q.options.map((opt) => (
-                          <option key={opt} value={opt}>{opt}</option>
+                          <option key={opt} value={opt} style={{ background: 'var(--surface)', color: 'var(--text-primary)' }}>{opt}</option>
                         ))}
                       </select>
                     ) : (
@@ -323,8 +325,8 @@ export default function ResumeAnalyzer() {
                         onChange={(e) => setAnswers({ ...answers, [qKey]: e.target.value })}
                         placeholder="Your response..."
                         style={{
-                          width: '100%', boxSizing: 'border-box', background: '#0d1117', border: '1px solid #1e293b',
-                          borderRadius: 8, padding: '10px 12px', color: '#f8fafc', fontSize: 13, outline: 'none'
+                          width: '100%', boxSizing: 'border-box', background: 'var(--surface)', border: '1px solid var(--border)',
+                          borderRadius: 8, padding: '10px 12px', color: 'var(--text-primary)', fontSize: 13, outline: 'none'
                         }}
                       />
                     )}
@@ -338,7 +340,7 @@ export default function ResumeAnalyzer() {
                 type="button"
                 onClick={() => setState(1)}
                 style={{
-                  background: 'none', border: '1px solid #334155', color: '#94a3b8',
+                  background: 'var(--surface)', border: '1px solid var(--border)', color: 'var(--text-secondary)',
                   borderRadius: 8, padding: '10px 18px', fontSize: 13, fontWeight: 600, cursor: 'pointer'
                 }}
               >
@@ -349,9 +351,10 @@ export default function ResumeAnalyzer() {
                 type="submit"
                 style={{
                   display: 'inline-flex', alignItems: 'center', gap: 8,
-                  background: 'linear-gradient(135deg, #2563eb, #7c3aed)',
+                  background: 'var(--accent)',
                   color: '#fff', border: 'none', borderRadius: 8,
-                  padding: '12px 24px', fontSize: 14, fontWeight: 600, cursor: 'pointer'
+                  padding: '12px 24px', fontSize: 14, fontWeight: 600, cursor: 'pointer',
+                  boxShadow: 'var(--shadow-sm)'
                 }}
               >
                 Start Analysis →
@@ -364,21 +367,21 @@ export default function ResumeAnalyzer() {
       {/* STATE 2: Analyzing (Loading) */}
       {state === 2 && (
         <div style={{
-          background: '#0d1117', border: '1px solid #1a2236', borderRadius: 14,
-          padding: '60px 24px', textAlign: 'center'
+          background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 14,
+          padding: '60px 24px', textAlign: 'center', boxShadow: 'var(--shadow-sm)'
         }}>
           <div style={{
-            width: 64, height: 64, borderRadius: '50%', background: 'rgba(124,58,237,0.15)',
-            border: '2px solid rgba(124,58,237,0.3)', display: 'inline-flex',
+            width: 64, height: 64, borderRadius: '50%', background: 'var(--accent-subtle)',
+            border: '2px solid rgba(37,99,235,0.2)', display: 'inline-flex',
             alignItems: 'center', justifyContent: 'center', marginBottom: 20
           }}>
-            <Loader2 size={32} color="#a78bfa" style={{ animation: 'spin 1.5s linear infinite' }} />
+            <Loader2 size={32} color="var(--accent)" style={{ animation: 'spin 1.5s linear infinite' }} />
           </div>
 
-          <h3 style={{ fontSize: 19, fontWeight: 700, color: '#f8fafc', margin: '0 0 10px 0' }}>
+          <h3 style={{ fontSize: 19, fontWeight: 700, color: 'var(--text-primary)', margin: '0 0 10px 0' }}>
             {LOADING_ANALYSIS_MESSAGES[loadingMsgIdx]}
           </h3>
-          <p style={{ color: '#64748b', fontSize: 13, margin: 0 }}>
+          <p style={{ color: 'var(--text-secondary)', fontSize: 13, margin: 0 }}>
             Analyzing keywords, ATS readability, grammar, bullet impact, and formatting balance.
           </p>
         </div>
@@ -388,37 +391,37 @@ export default function ResumeAnalyzer() {
       {state === 3 && analysis && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
           {/* Score Header Card */}
-          <div style={{ background: '#0d1117', border: '1px solid #1a2236', borderRadius: 14, padding: 28 }}>
+          <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 14, padding: 28, boxShadow: 'var(--shadow-sm)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 20 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
                 {/* Score Circle */}
                 <div style={{
                   width: 80, height: 80, borderRadius: '50%',
-                  background: analysis.overall_score >= 80 ? 'rgba(34,197,94,0.15)' : analysis.overall_score >= 60 ? 'rgba(234,179,8,0.15)' : 'rgba(239,68,68,0.15)',
-                  border: `3px solid ${analysis.overall_score >= 80 ? '#22c55e' : analysis.overall_score >= 60 ? '#eab308' : '#ef4444'}`,
+                  background: analysis.overall_score >= 80 ? 'rgba(34,197,94,0.12)' : analysis.overall_score >= 60 ? 'rgba(234,179,8,0.12)' : 'rgba(239,68,68,0.12)',
+                  border: `3px solid ${analysis.overall_score >= 80 ? 'var(--success)' : analysis.overall_score >= 60 ? 'var(--warning)' : 'var(--danger)'}`,
                   display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center'
                 }}>
-                  <span style={{ fontSize: 24, fontWeight: 800, color: '#f8fafc', lineHeight: 1 }}>
+                  <span style={{ fontSize: 24, fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1 }}>
                     {analysis.overall_score}
                   </span>
-                  <span style={{ fontSize: 10, color: '#94a3b8', marginTop: 2 }}>/100</span>
+                  <span style={{ fontSize: 10, color: 'var(--text-secondary)', marginTop: 2 }}>/100</span>
                 </div>
 
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <h2 style={{ fontSize: 20, fontWeight: 800, color: '#f8fafc', margin: 0 }}>
+                    <h2 style={{ fontSize: 20, fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
                       Resume Score
                     </h2>
                     <span style={{
                       padding: '3px 10px', borderRadius: 12, fontSize: 12, fontWeight: 700,
-                      background: analysis.verdict === 'Excellent' ? 'rgba(34,197,94,0.2)' : analysis.verdict === 'Good' ? 'rgba(59,130,246,0.2)' : 'rgba(234,179,8,0.2)',
-                      color: analysis.verdict === 'Excellent' ? '#4ade80' : analysis.verdict === 'Good' ? '#60a5fa' : '#facc15'
+                      background: analysis.verdict === 'Excellent' ? 'rgba(34,197,94,0.12)' : analysis.verdict === 'Good' ? 'rgba(37,99,235,0.12)' : 'rgba(234,179,8,0.12)',
+                      color: analysis.verdict === 'Excellent' ? '#15803d' : analysis.verdict === 'Good' ? 'var(--accent)' : '#b45309'
                     }}>
                       {analysis.verdict}
                     </span>
                   </div>
-                  <p style={{ color: '#94a3b8', fontSize: 13, margin: '6px 0 0 0' }}>
-                    ATS Score: <strong style={{ color: '#f8fafc' }}>{analysis.ats_score || 75}/100</strong>
+                  <p style={{ color: 'var(--text-secondary)', fontSize: 13, margin: '6px 0 0 0' }}>
+                    ATS Score: <strong style={{ color: 'var(--text-primary)' }}>{analysis.ats_score || 75}/100</strong>
                   </p>
                 </div>
               </div>
@@ -428,9 +431,10 @@ export default function ResumeAnalyzer() {
                   onClick={handleApplyChanges}
                   style={{
                     display: 'inline-flex', alignItems: 'center', gap: 8,
-                    background: 'linear-gradient(135deg, #22c55e, #16a34a)',
+                    background: 'var(--success)',
                     color: '#fff', border: 'none', borderRadius: 8,
-                    padding: '12px 20px', fontSize: 14, fontWeight: 700, cursor: 'pointer'
+                    padding: '12px 20px', fontSize: 14, fontWeight: 700, cursor: 'pointer',
+                    boxShadow: 'var(--shadow-sm)'
                   }}
                 >
                   <Zap size={16} /> Apply All Changes & Rebuild Resume
@@ -439,7 +443,7 @@ export default function ResumeAnalyzer() {
             </div>
 
             {analysis.summary && (
-              <p style={{ marginTop: 20, marginBottom: 0, padding: 14, background: '#090c10', borderRadius: 8, border: '1px solid #1e293b', color: '#cbd5e1', fontSize: 13.5, lineHeight: 1.5 }}>
+              <p style={{ marginTop: 20, marginBottom: 0, padding: 14, background: 'var(--bg-alt)', borderRadius: 8, border: '1px solid var(--border)', color: 'var(--text-secondary)', fontSize: 13.5, lineHeight: 1.5 }}>
                 {analysis.summary}
               </p>
             )}
@@ -449,16 +453,16 @@ export default function ResumeAnalyzer() {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16 }}>
             {/* Strengths */}
             {analysis.strengths?.length > 0 && (
-              <div style={{ background: '#0d1117', border: '1px solid #1a2236', borderRadius: 12, padding: 20 }}>
+              <div style={{ background: '#f0fdf4', border: '1px solid rgba(34,197,94,0.25)', borderRadius: 12, padding: 20 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-                  <Award size={18} color="#22c55e" />
-                  <h3 style={{ fontSize: 14, fontWeight: 700, color: '#f8fafc', margin: 0 }}>
+                  <Award size={18} color="#16a34a" />
+                  <h3 style={{ fontSize: 14, fontWeight: 700, color: '#166534', margin: 0 }}>
                     What's Working Well
                   </h3>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   {analysis.strengths.map((str, i) => (
-                    <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 12.5, color: '#86efac' }}>
+                    <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 12.5, color: '#15803d' }}>
                       <CheckCircle2 size={15} style={{ flexShrink: 0, marginTop: 2 }} />
                       <span>{str}</span>
                     </div>
@@ -469,16 +473,16 @@ export default function ResumeAnalyzer() {
 
             {/* Quick Wins */}
             {analysis.quick_wins?.length > 0 && (
-              <div style={{ background: '#0d1117', border: '1px solid #1a2236', borderRadius: 12, padding: 20 }}>
+              <div style={{ background: '#fffbeb', border: '1px solid rgba(245,158,11,0.25)', borderRadius: 12, padding: 20 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-                  <Zap size={18} color="#eab308" />
-                  <h3 style={{ fontSize: 14, fontWeight: 700, color: '#f8fafc', margin: 0 }}>
+                  <Zap size={18} color="#d97706" />
+                  <h3 style={{ fontSize: 14, fontWeight: 700, color: '#92400e', margin: 0 }}>
                     Quick Wins
                   </h3>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   {analysis.quick_wins.map((qw, i) => (
-                    <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 12.5, color: '#fde047' }}>
+                    <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 12.5, color: '#b45309' }}>
                       <span style={{ flexShrink: 0 }}>⚡</span>
                       <span>{qw}</span>
                     </div>
@@ -489,16 +493,16 @@ export default function ResumeAnalyzer() {
 
             {/* ATS Issues */}
             {analysis.ats_issues?.length > 0 && (
-              <div style={{ background: '#0d1117', border: '1px solid #1a2236', borderRadius: 12, padding: 20 }}>
+              <div style={{ background: '#fef2f2', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 12, padding: 20 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-                  <AlertTriangle size={18} color="#ef4444" />
-                  <h3 style={{ fontSize: 14, fontWeight: 700, color: '#f8fafc', margin: 0 }}>
+                  <AlertTriangle size={18} color="#dc2626" />
+                  <h3 style={{ fontSize: 14, fontWeight: 700, color: '#991b1b', margin: 0 }}>
                     ATS Compatibility Issues
                   </h3>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   {analysis.ats_issues.map((issue, i) => (
-                    <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 12.5, color: '#fca5a5' }}>
+                    <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 12.5, color: '#b91c1c' }}>
                       <span style={{ flexShrink: 0 }}>⚠️</span>
                       <span>{issue}</span>
                     </div>
@@ -510,12 +514,12 @@ export default function ResumeAnalyzer() {
 
           {/* Suggestions Accordions */}
           {totalSuggestions === 0 ? (
-            <div style={{ background: '#0d1117', border: '1px solid #1a2236', borderRadius: 14, padding: 32, textAlign: 'center' }}>
-              <CheckCircle2 size={40} color="#22c55e" style={{ marginBottom: 12 }} />
-              <h3 style={{ fontSize: 17, fontWeight: 700, color: '#f8fafc', margin: '0 0 6px 0' }}>
+            <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 14, padding: 32, textAlign: 'center', boxShadow: 'var(--shadow-sm)' }}>
+              <CheckCircle2 size={40} color="var(--success)" style={{ marginBottom: 12 }} />
+              <h3 style={{ fontSize: 17, fontWeight: 700, color: 'var(--text-primary)', margin: '0 0 6px 0' }}>
                 Your resume looks great!
               </h3>
-              <p style={{ color: '#94a3b8', fontSize: 13, margin: 0 }}>
+              <p style={{ color: 'var(--text-secondary)', fontSize: 13, margin: 0 }}>
                 No major changes or subtractions needed. You are ready to apply!
               </p>
             </div>
@@ -523,50 +527,50 @@ export default function ResumeAnalyzer() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               {/* ADDITIONS */}
               {additionsCount > 0 && (
-                <div style={{ background: '#0d1117', border: '1px solid #1a2236', borderRadius: 12, overflow: 'hidden' }}>
+                <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, overflow: 'hidden', boxShadow: 'var(--shadow-xs)' }}>
                   <button
                     onClick={() => setExpandedSection({ ...expandedSection, additions: !expandedSection.additions })}
                     style={{
                       width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                      background: '#090c10', border: 'none', padding: '16px 20px', cursor: 'pointer'
+                      background: 'var(--bg-alt)', border: 'none', padding: '16px 20px', cursor: 'pointer'
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <PlusCircle size={18} color="#22c55e" />
-                      <span style={{ fontSize: 15, fontWeight: 700, color: '#f8fafc' }}>
+                      <PlusCircle size={18} color="#16a34a" />
+                      <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)' }}>
                         ADDITIONS
                       </span>
-                      <span style={{ background: 'rgba(34,197,94,0.15)', color: '#4ade80', fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 10 }}>
+                      <span style={{ background: 'rgba(34,197,94,0.12)', color: '#15803d', fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 10 }}>
                         {additionsCount}
                       </span>
                     </div>
-                    {expandedSection.additions ? <ChevronUp size={18} color="#94a3b8" /> : <ChevronDown size={18} color="#94a3b8" />}
+                    {expandedSection.additions ? <ChevronUp size={18} color="var(--text-secondary)" /> : <ChevronDown size={18} color="var(--text-secondary)" />}
                   </button>
 
                   {expandedSection.additions && (
                     <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
                       {analysis.additions.map((item, idx) => (
-                        <div key={idx} style={{ background: '#090c10', border: '1px solid #1e293b', borderRadius: 8, padding: 14 }}>
+                        <div key={idx} style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, padding: 14 }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
                             <span style={{
                               fontSize: 10, fontWeight: 700, textTransform: 'uppercase', padding: '2px 6px', borderRadius: 4,
-                              background: item.priority === 'high' ? 'rgba(239,68,68,0.2)' : 'rgba(59,130,246,0.2)',
-                              color: item.priority === 'high' ? '#f87171' : '#60a5fa'
+                              background: item.priority === 'high' ? 'rgba(239,68,68,0.1)' : 'rgba(37,99,235,0.1)',
+                              color: item.priority === 'high' ? 'var(--danger)' : 'var(--accent)'
                             }}>
                               {item.priority}
                             </span>
-                            <span style={{ fontSize: 12, color: '#94a3b8', fontWeight: 600 }}>
+                            <span style={{ fontSize: 12, color: 'var(--text-secondary)', fontWeight: 600 }}>
                               {item.section}
                             </span>
                           </div>
-                          <div style={{ fontSize: 13.5, color: '#f1f5f9', fontWeight: 600, marginBottom: 4 }}>
+                          <div style={{ fontSize: 13.5, color: 'var(--text-primary)', fontWeight: 600, marginBottom: 4 }}>
                             {item.suggestion}
                           </div>
-                          <div style={{ fontSize: 12, color: '#94a3b8', marginBottom: item.example ? 6 : 0 }}>
+                          <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: item.example ? 6 : 0 }}>
                             {item.reason}
                           </div>
                           {item.example && (
-                            <div style={{ fontSize: 12, color: '#60a5fa', background: '#06090e', padding: '6px 10px', borderRadius: 6, fontStyle: 'italic' }}>
+                            <div style={{ fontSize: 12, color: 'var(--accent)', background: 'var(--bg-alt)', padding: '6px 10px', borderRadius: 6, fontStyle: 'italic', border: '1px solid var(--border)' }}>
                               e.g.: "{item.example}"
                             </div>
                           )}
@@ -579,46 +583,46 @@ export default function ResumeAnalyzer() {
 
               {/* SUBTRACTIONS */}
               {subtractionsCount > 0 && (
-                <div style={{ background: '#0d1117', border: '1px solid #1a2236', borderRadius: 12, overflow: 'hidden' }}>
+                <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, overflow: 'hidden', boxShadow: 'var(--shadow-xs)' }}>
                   <button
                     onClick={() => setExpandedSection({ ...expandedSection, subtractions: !expandedSection.subtractions })}
                     style={{
                       width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                      background: '#090c10', border: 'none', padding: '16px 20px', cursor: 'pointer'
+                      background: 'var(--bg-alt)', border: 'none', padding: '16px 20px', cursor: 'pointer'
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <MinusCircle size={18} color="#ef4444" />
-                      <span style={{ fontSize: 15, fontWeight: 700, color: '#f8fafc' }}>
+                      <MinusCircle size={18} color="#dc2626" />
+                      <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)' }}>
                         SUBTRACTIONS
                       </span>
-                      <span style={{ background: 'rgba(239,68,68,0.15)', color: '#f87171', fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 10 }}>
+                      <span style={{ background: 'rgba(239,68,68,0.12)', color: '#b91c1c', fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 10 }}>
                         {subtractionsCount}
                       </span>
                     </div>
-                    {expandedSection.subtractions ? <ChevronUp size={18} color="#94a3b8" /> : <ChevronDown size={18} color="#94a3b8" />}
+                    {expandedSection.subtractions ? <ChevronUp size={18} color="var(--text-secondary)" /> : <ChevronDown size={18} color="var(--text-secondary)" />}
                   </button>
 
                   {expandedSection.subtractions && (
                     <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
                       {analysis.subtractions.map((item, idx) => (
-                        <div key={idx} style={{ background: '#090c10', border: '1px solid #1e293b', borderRadius: 8, padding: 14 }}>
+                        <div key={idx} style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, padding: 14 }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
                             <span style={{
                               fontSize: 10, fontWeight: 700, textTransform: 'uppercase', padding: '2px 6px', borderRadius: 4,
-                              background: item.priority === 'high' ? 'rgba(239,68,68,0.2)' : 'rgba(59,130,246,0.2)',
-                              color: item.priority === 'high' ? '#f87171' : '#60a5fa'
+                              background: item.priority === 'high' ? 'rgba(239,68,68,0.1)' : 'rgba(37,99,235,0.1)',
+                              color: item.priority === 'high' ? 'var(--danger)' : 'var(--accent)'
                             }}>
                               {item.priority}
                             </span>
-                            <span style={{ fontSize: 12, color: '#94a3b8', fontWeight: 600 }}>
+                            <span style={{ fontSize: 12, color: 'var(--text-secondary)', fontWeight: 600 }}>
                               {item.section}
                             </span>
                           </div>
-                          <div style={{ fontSize: 13.5, color: '#fca5a5', fontWeight: 600, marginBottom: 4 }}>
+                          <div style={{ fontSize: 13.5, color: '#dc2626', fontWeight: 600, marginBottom: 4 }}>
                             Remove: {item.suggestion}
                           </div>
-                          <div style={{ fontSize: 12, color: '#94a3b8' }}>
+                          <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
                             {item.reason}
                           </div>
                         </div>
@@ -630,49 +634,49 @@ export default function ResumeAnalyzer() {
 
               {/* MODIFICATIONS */}
               {modificationsCount > 0 && (
-                <div style={{ background: '#0d1117', border: '1px solid #1a2236', borderRadius: 12, overflow: 'hidden' }}>
+                <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, overflow: 'hidden', boxShadow: 'var(--shadow-xs)' }}>
                   <button
                     onClick={() => setExpandedSection({ ...expandedSection, modifications: !expandedSection.modifications })}
                     style={{
                       width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                      background: '#090c10', border: 'none', padding: '16px 20px', cursor: 'pointer'
+                      background: 'var(--bg-alt)', border: 'none', padding: '16px 20px', cursor: 'pointer'
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <Edit3 size={18} color="#eab308" />
-                      <span style={{ fontSize: 15, fontWeight: 700, color: '#f8fafc' }}>
+                      <Edit3 size={18} color="#d97706" />
+                      <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)' }}>
                         MODIFICATIONS
                       </span>
-                      <span style={{ background: 'rgba(234,179,8,0.15)', color: '#facc15', fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 10 }}>
+                      <span style={{ background: 'rgba(234,179,8,0.12)', color: '#b45309', fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 10 }}>
                         {modificationsCount}
                       </span>
                     </div>
-                    {expandedSection.modifications ? <ChevronUp size={18} color="#94a3b8" /> : <ChevronDown size={18} color="#94a3b8" />}
+                    {expandedSection.modifications ? <ChevronUp size={18} color="var(--text-secondary)" /> : <ChevronDown size={18} color="var(--text-secondary)" />}
                   </button>
 
                   {expandedSection.modifications && (
                     <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
                       {analysis.modifications.map((item, idx) => (
-                        <div key={idx} style={{ background: '#090c10', border: '1px solid #1e293b', borderRadius: 8, padding: 14 }}>
+                        <div key={idx} style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, padding: 14 }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
                             <span style={{
                               fontSize: 10, fontWeight: 700, textTransform: 'uppercase', padding: '2px 6px', borderRadius: 4,
-                              background: item.priority === 'high' ? 'rgba(239,68,68,0.2)' : 'rgba(59,130,246,0.2)',
-                              color: item.priority === 'high' ? '#f87171' : '#60a5fa'
+                              background: item.priority === 'high' ? 'rgba(239,68,68,0.1)' : 'rgba(37,99,235,0.1)',
+                              color: item.priority === 'high' ? 'var(--danger)' : 'var(--accent)'
                             }}>
                               {item.priority}
                             </span>
-                            <span style={{ fontSize: 12, color: '#94a3b8', fontWeight: 600 }}>
+                            <span style={{ fontSize: 12, color: 'var(--text-secondary)', fontWeight: 600 }}>
                               {item.section}
                             </span>
                           </div>
-                          <div style={{ fontSize: 12, color: '#94a3b8', textDecoration: 'line-through', marginBottom: 4 }}>
+                          <div style={{ fontSize: 12, color: 'var(--text-secondary)', textDecoration: 'line-through', marginBottom: 4 }}>
                             Current: "{item.current}"
                           </div>
-                          <div style={{ fontSize: 13.5, color: '#fde047', fontWeight: 600, marginBottom: 4 }}>
+                          <div style={{ fontSize: 13.5, color: '#d97706', fontWeight: 600, marginBottom: 4 }}>
                             Change to: {item.suggestion}
                           </div>
-                          <div style={{ fontSize: 12, color: '#94a3b8' }}>
+                          <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
                             {item.reason}
                           </div>
                         </div>
@@ -685,12 +689,12 @@ export default function ResumeAnalyzer() {
           )}
 
           {/* Bottom Actions */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 14, borderTop: '1px solid #1a2236' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 14, borderTop: '1px solid var(--border)' }}>
             <button
               onClick={handleReset}
               style={{
                 display: 'inline-flex', alignItems: 'center', gap: 6,
-                background: 'none', border: 'none', color: '#94a3b8', fontSize: 13,
+                background: 'none', border: 'none', color: 'var(--text-secondary)', fontSize: 13,
                 fontWeight: 600, cursor: 'pointer', padding: 4
               }}
             >
@@ -702,9 +706,10 @@ export default function ResumeAnalyzer() {
                 onClick={handleApplyChanges}
                 style={{
                   display: 'inline-flex', alignItems: 'center', gap: 8,
-                  background: 'linear-gradient(135deg, #22c55e, #16a34a)',
+                  background: 'var(--success)',
                   color: '#fff', border: 'none', borderRadius: 8,
-                  padding: '10px 20px', fontSize: 13.5, fontWeight: 700, cursor: 'pointer'
+                  padding: '10px 20px', fontSize: 13.5, fontWeight: 700, cursor: 'pointer',
+                  boxShadow: 'var(--shadow-sm)'
                 }}
               >
                 <Zap size={15} /> Apply All Changes & Rebuild Resume
@@ -717,21 +722,21 @@ export default function ResumeAnalyzer() {
       {/* STATE 4: Applying Changes (Loading) */}
       {state === 4 && (
         <div style={{
-          background: '#0d1117', border: '1px solid #1a2236', borderRadius: 14,
-          padding: '60px 24px', textAlign: 'center'
+          background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 14,
+          padding: '60px 24px', textAlign: 'center', boxShadow: 'var(--shadow-sm)'
         }}>
           <div style={{
-            width: 64, height: 64, borderRadius: '50%', background: 'rgba(34,197,94,0.15)',
-            border: '2px solid rgba(34,197,94,0.3)', display: 'inline-flex',
+            width: 64, height: 64, borderRadius: '50%', background: 'rgba(34,197,94,0.12)',
+            border: '2px solid rgba(34,197,94,0.25)', display: 'inline-flex',
             alignItems: 'center', justifyContent: 'center', marginBottom: 20
           }}>
-            <Loader2 size={32} color="#22c55e" style={{ animation: 'spin 1.5s linear infinite' }} />
+            <Loader2 size={32} color="var(--success)" style={{ animation: 'spin 1.5s linear infinite' }} />
           </div>
 
-          <h3 style={{ fontSize: 19, fontWeight: 700, color: '#f8fafc', margin: '0 0 10px 0' }}>
+          <h3 style={{ fontSize: 19, fontWeight: 700, color: 'var(--text-primary)', margin: '0 0 10px 0' }}>
             {LOADING_APPLY_MESSAGES[loadingMsgIdx]}
           </h3>
-          <p style={{ color: '#64748b', fontSize: 13, margin: 0 }}>
+          <p style={{ color: 'var(--text-secondary)', fontSize: 13, margin: 0 }}>
             Rebuilding resume with verified additions, removed weak sections, and 1-page formatting constraints.
           </p>
         </div>
@@ -739,19 +744,19 @@ export default function ResumeAnalyzer() {
 
       {/* STATE 5: Improved Resume Ready */}
       {state === 5 && improvedResult && (
-        <div style={{ background: '#0d1117', border: '1px solid #1a2236', borderRadius: 14, padding: 32 }}>
+        <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 14, padding: 32, boxShadow: 'var(--shadow-sm)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
             <div style={{
-              width: 42, height: 42, borderRadius: '50%', background: 'rgba(34,197,94,0.15)',
+              width: 42, height: 42, borderRadius: '50%', background: '#dcfce7',
               display: 'flex', alignItems: 'center', justifyContent: 'center'
             }}>
-              <CheckCircle2 size={24} color="#22c55e" />
+              <CheckCircle2 size={24} color="#16a34a" />
             </div>
             <div>
-              <h2 style={{ fontSize: 20, fontWeight: 800, color: '#f8fafc', margin: 0 }}>
+              <h2 style={{ fontSize: 20, fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
                 Improved Resume Ready!
               </h2>
-              <p style={{ color: '#94a3b8', fontSize: 13, margin: '3px 0 0 0' }}>
+              <p style={{ color: 'var(--text-secondary)', fontSize: 13, margin: '3px 0 0 0' }}>
                 Changes Applied: +{improvedResult.changes_applied?.additions_count || 0} additions · -{improvedResult.changes_applied?.subtractions_count || 0} removals · ~{improvedResult.changes_applied?.modifications_count || 0} edits
               </p>
             </div>
@@ -764,9 +769,10 @@ export default function ResumeAnalyzer() {
                 onClick={() => downloadFile(improvedResult.pdf_url)}
                 style={{
                   display: 'inline-flex', alignItems: 'center', gap: 8,
-                  background: 'linear-gradient(135deg, #2563eb, #1d4ed8)',
+                  background: 'var(--accent)',
                   color: '#fff', border: 'none', borderRadius: 8,
-                  padding: '12px 22px', fontSize: 14, fontWeight: 600, cursor: 'pointer'
+                  padding: '12px 22px', fontSize: 14, fontWeight: 600, cursor: 'pointer',
+                  boxShadow: 'var(--shadow-sm)'
                 }}
               >
                 <Download size={16} /> Download PDF
@@ -778,8 +784,9 @@ export default function ResumeAnalyzer() {
                 onClick={() => downloadFile(improvedResult.docx_url)}
                 style={{
                   display: 'inline-flex', alignItems: 'center', gap: 8,
-                  background: '#1e293b', color: '#f1f5f9', border: '1px solid #334155',
-                  borderRadius: 8, padding: '12px 22px', fontSize: 14, fontWeight: 600, cursor: 'pointer'
+                  background: 'var(--surface)', color: 'var(--text-primary)', border: '1px solid var(--border)',
+                  borderRadius: 8, padding: '12px 22px', fontSize: 14, fontWeight: 600, cursor: 'pointer',
+                  boxShadow: 'var(--shadow-xs)'
                 }}
               >
                 <FileText size={16} /> Download DOCX
@@ -788,12 +795,12 @@ export default function ResumeAnalyzer() {
           </div>
 
           {/* Collapsible Preview */}
-          <div style={{ border: '1px solid #1a2236', borderRadius: 10, overflow: 'hidden', marginBottom: 28 }}>
+          <div style={{ border: '1px solid var(--border)', borderRadius: 10, overflow: 'hidden', marginBottom: 28 }}>
             <button
               onClick={() => setShowPreview(!showPreview)}
               style={{
                 width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                background: '#090c10', border: 'none', padding: '14px 18px', color: '#cbd5e1',
+                background: 'var(--bg-alt)', border: 'none', padding: '14px 18px', color: 'var(--text-primary)',
                 fontSize: 14, fontWeight: 600, cursor: 'pointer'
               }}
             >
@@ -802,10 +809,10 @@ export default function ResumeAnalyzer() {
             </button>
 
             {showPreview && (
-              <div style={{ padding: 18, background: '#06090e', maxHeight: 420, overflowY: 'auto' }}>
+              <div style={{ padding: 18, background: 'var(--surface)', borderTop: '1px solid var(--border)', maxHeight: 420, overflowY: 'auto' }}>
                 <pre style={{
-                  margin: 0, fontFamily: 'monospace', fontSize: 12.5, lineHeight: 1.6,
-                  color: '#e2e8f0', whiteSpace: 'pre-wrap', wordBreak: 'break-word'
+                  margin: 0, fontFamily: 'var(--font-mono)', fontSize: 12.5, lineHeight: 1.6,
+                  color: 'var(--text-primary)', whiteSpace: 'pre-wrap', wordBreak: 'break-word'
                 }}>
                   {improvedResult.improved_resume_text}
                 </pre>
@@ -814,12 +821,12 @@ export default function ResumeAnalyzer() {
           </div>
 
           {/* Bottom Navigation */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 14, borderTop: '1px solid #1a2236' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 14, borderTop: '1px solid var(--border)' }}>
             <button
               onClick={handleReset}
               style={{
                 display: 'inline-flex', alignItems: 'center', gap: 6,
-                background: 'none', border: 'none', color: '#94a3b8', fontSize: 13,
+                background: 'none', border: 'none', color: 'var(--text-secondary)', fontSize: 13,
                 fontWeight: 600, cursor: 'pointer', padding: 4
               }}
             >
@@ -830,8 +837,9 @@ export default function ResumeAnalyzer() {
               onClick={() => navigate('/')}
               style={{
                 display: 'inline-flex', alignItems: 'center', gap: 6,
-                background: '#1e293b', border: '1px solid #334155', color: '#f1f5f9',
-                borderRadius: 8, padding: '8px 16px', fontSize: 13, fontWeight: 600, cursor: 'pointer'
+                background: 'var(--surface)', border: '1px solid var(--border)', color: 'var(--text-primary)',
+                borderRadius: 8, padding: '8px 16px', fontSize: 13, fontWeight: 600, cursor: 'pointer',
+                boxShadow: 'var(--shadow-xs)'
               }}
             >
               <LayoutDashboard size={14} /> Go to Dashboard
