@@ -57,22 +57,22 @@ export default function Dashboard() {
           label="Feedback Due"
           value={stats?.feedback_pending || 0}
           icon={Brain}
-          color={stats?.feedback_pending > 0 ? '#f59e0b' : '#334155'}
+          color={stats?.feedback_pending > 0 ? '#f59e0b' : 'var(--text-tertiary)'}
           sub={stats?.feedback_pending > 0 ? 'Click to submit' : 'All up to date'}
         />
       </div>
 
       {/* Quick Actions */}
       <Card style={{ marginBottom: 24 }}>
-        <h2 style={{ fontSize: 15, fontWeight: 700, color: '#94a3b8', marginBottom: 16, textTransform: 'uppercase', letterSpacing: 1 }}>Quick Actions</h2>
+        <h2 style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 16, textTransform: 'uppercase', letterSpacing: 1 }}>Quick Actions</h2>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(160px,1fr))', gap: 12 }}>
           {quickActions.map(({ label, icon: Icon, path, color }) => (
             <button key={path} onClick={() => navigate(path)} style={{
               background: `${color}12`, border: `1px solid ${color}30`, borderRadius: 10, padding: '16px 12px',
               display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, cursor: 'pointer',
-              color: '#cbd5e1', fontFamily: 'Syne,sans-serif', fontWeight: 600, fontSize: 13, transition: 'all 0.15s'
+              color: 'var(--text-primary)', fontFamily: 'var(--font-sans)', fontWeight: 600, fontSize: 13, transition: 'all 0.15s'
             }}
-              onMouseEnter={e => { e.currentTarget.style.background = `${color}22`; e.currentTarget.style.borderColor = `${color}60`; }}
+              onMouseEnter={e => { e.currentTarget.style.background = `${color}20`; e.currentTarget.style.borderColor = `${color}50`; }}
               onMouseLeave={e => { e.currentTarget.style.background = `${color}12`; e.currentTarget.style.borderColor = `${color}30`; }}
             >
               <Icon size={24} color={color} />
@@ -84,18 +84,18 @@ export default function Dashboard() {
 
       {/* Activity Log */}
       <Card>
-        <h2 style={{ fontSize: 15, fontWeight: 700, color: '#94a3b8', marginBottom: 16, textTransform: 'uppercase', letterSpacing: 1, display: 'flex', alignItems: 'center', gap: 8 }}>
+        <h2 style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 16, textTransform: 'uppercase', letterSpacing: 1, display: 'flex', alignItems: 'center', gap: 8 }}>
           <Clock size={15} /> Recent Activity
         </h2>
         {logs.length === 0 ? (
-          <p style={{ color: '#334155', fontSize: 13, padding: '20px 0' }}>No activity yet. Start by uploading your resume.</p>
+          <p style={{ color: 'var(--text-tertiary)', fontSize: 13, padding: '20px 0' }}>No activity yet. Start by uploading your resume.</p>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {logs.map(log => (
-              <div key={log.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', background: '#111827', borderRadius: 8, border: '1px solid #1a2236' }}>
+              <div key={log.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', background: 'var(--bg-alt)', borderRadius: 8, border: '1px solid var(--border)' }}>
                 <Badge color={logColor(log.status)}>{log.type}</Badge>
-                <span style={{ flex: 1, fontSize: 13, color: '#94a3b8' }}>{log.details}</span>
-                <span style={{ fontSize: 11, color: '#334155', fontFamily: 'Space Mono,monospace', flexShrink: 0 }}>
+                <span style={{ flex: 1, fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>{log.details}</span>
+                <span style={{ fontSize: 11, color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)', flexShrink: 0 }}>
                   {new Date(log.created_at).toLocaleTimeString()}
                 </span>
               </div>

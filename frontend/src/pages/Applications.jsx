@@ -90,9 +90,11 @@ export default function Applications() {
   const FilterBtn = ({ val, label }) => (
     <button onClick={() => handleFilter(val)} style={{
       padding: '6px 14px', borderRadius: 20, fontSize: 12, fontWeight: 600,
-      cursor: 'pointer', border: 'none', fontFamily: 'Syne,sans-serif',
-      background: filter === val ? '#2563eb' : '#161d2e',
-      color: filter === val ? '#fff' : '#6b7280', transition: 'all 0.15s'
+      cursor: 'pointer', border: '1px solid var(--border)', fontFamily: 'var(--font-sans)',
+      background: filter === val ? 'var(--accent)' : 'var(--surface)',
+      color: filter === val ? '#fff' : 'var(--text-secondary)',
+      boxShadow: filter === val ? 'var(--shadow-xs)' : 'none',
+      transition: 'all 0.15s'
     }}>{label}</button>
   );
 
@@ -129,17 +131,17 @@ export default function Applications() {
               return (
                 <Card key={app.id} style={{
                   border: needsFeedback ? '1px solid rgba(245,158,11,0.4)' :
-                    app.status === 'interview' ? '1px solid rgba(34,197,94,0.3)' : '1px solid #1a2236'
+                    app.status === 'interview' ? '1px solid rgba(34,197,94,0.3)' : '1px solid var(--border)'
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
                     <ScoreRing score={app.match_score || app.job_match_score || 0} size={60} />
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontWeight: 700, fontSize: 15, color: '#f1f5f9', marginBottom: 3 }}>{app.job_title}</div>
-                      <div style={{ fontSize: 13, color: '#475569', marginBottom: 6 }}>{app.company}</div>
+                      <div style={{ fontWeight: 700, fontSize: 15, color: 'var(--text-primary)', marginBottom: 3 }}>{app.job_title}</div>
+                      <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 6 }}>{app.company}</div>
                       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                         <Badge color={STATUS_COLOR[app.status] || 'gray'}>{app.status?.replace(/_/g,' ').toUpperCase()}</Badge>
                         {app.applied_at && (
-                          <span style={{ fontSize: 11, color: '#334155', fontFamily: 'Space Mono,monospace' }}>
+                          <span style={{ fontSize: 11, color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)' }}>
                             Applied {new Date(app.applied_at).toLocaleDateString()} ({days}d ago)
                           </span>
                         )}
@@ -160,17 +162,17 @@ export default function Applications() {
                     </div>
                   </div>
                   {app.error_message && (
-                    <div style={{ marginTop: 10, padding: '8px 12px', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 6, fontSize: 12, color: '#f87171' }}>{app.error_message}</div>
+                    <div style={{ marginTop: 10, padding: '8px 12px', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 6, fontSize: 12, color: 'var(--danger)' }}>{app.error_message}</div>
                   )}
                   {(needsFeedback || app.status === 'applied') && (
-                    <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid #1a2236' }}>
-                      <p style={{ fontSize: 12, color: '#f59e0b', fontWeight: 600, marginBottom: 8 }}>
+                    <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
+                      <p style={{ fontSize: 12, color: 'var(--warning)', fontWeight: 600, marginBottom: 8 }}>
                         {needsFeedback ? '⚠️ 7+ days — what was the outcome?' : 'Submit outcome:'}
                       </p>
                       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
                         {OUTCOMES.map(o => (
                           <button key={o.value} onClick={() => setFeedbacks(f => ({ ...f, [app.id]: o.value }))}
-                            style={{ padding: '5px 12px', borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: 'pointer', border: 'none', fontFamily: 'Syne,sans-serif', transition: 'all 0.15s', background: feedbacks[app.id] === o.value ? o.color : '#1e2d47', color: feedbacks[app.id] === o.value ? '#fff' : '#64748b' }}>{o.label}</button>
+                            style={{ padding: '5px 12px', borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: 'pointer', border: '1px solid var(--border)', fontFamily: 'var(--font-sans)', transition: 'all 0.15s', background: feedbacks[app.id] === o.value ? o.color : 'var(--bg-alt)', color: feedbacks[app.id] === o.value ? '#fff' : 'var(--text-secondary)' }}>{o.label}</button>
                         ))}
                         <Btn size="sm" loading={submitting[app.id]} onClick={() => submitFeedback(app.id)}>Save</Btn>
                         <Btn variant="ghost" size="sm" onClick={() => navigate('/feedback')}>Full Feedback →</Btn>
@@ -188,7 +190,7 @@ export default function Applications() {
               <Btn variant="ghost" size="sm" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>
                 <ChevronLeft size={14} /> Prev
               </Btn>
-              <span style={{ fontSize: 13, color: '#64748b', fontFamily: 'Space Mono,monospace' }}>
+              <span style={{ fontSize: 13, color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)' }}>
                 {page} / {pagination.pages}
               </span>
               <Btn variant="ghost" size="sm" disabled={page >= pagination.pages} onClick={() => setPage(p => p + 1)}>

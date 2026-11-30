@@ -615,7 +615,7 @@ export default function ProfileSetup() {
             <Field label="Country *"><input {...pField('country')} className="ps-input" placeholder="India" /></Field>
           </div>
           <Field label="PIN / ZIP *"><input {...pField('pincode')} className="ps-input" placeholder="560001" /></Field>
-          <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', marginBottom: '16px', color: '#94a3b8', fontSize: '14px' }}>
+          <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', marginBottom: '16px', color: 'var(--text-secondary)', fontSize: '14px' }}>
             <input type="checkbox" checked={personal.same_address} onChange={e => setPersonal(p => ({ ...p, same_address: e.target.checked }))} style={{ width: '16px', height: '16px', accentColor: '#6366f1' }} />
             Permanent address same as current
           </label>
@@ -709,7 +709,7 @@ export default function ProfileSetup() {
       // ── Step 6: Diploma ────────────────────────────────────────────────────
       case 6: return (
         <div>
-          <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', marginBottom: '20px', color: '#94a3b8', fontSize: '14px' }}>
+          <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', marginBottom: '20px', color: 'var(--text-secondary)', fontSize: '14px' }}>
             <input type="checkbox" checked={academic.has_diploma} onChange={e => setAcademic(a => ({ ...a, has_diploma: e.target.checked }))} style={{ width: '16px', height: '16px', accentColor: '#6366f1' }} />
             I have / am pursuing a Diploma
           </label>
@@ -727,7 +727,7 @@ export default function ProfileSetup() {
             </>
           )}
           {!academic.has_diploma && (
-            <div style={{ textAlign: 'center', padding: '40px', color: '#475569' }}>
+            <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-secondary)' }}>
               <span style={{ fontSize: '40px' }}>🎓</span>
               <p style={{ margin: '12px 0 0' }}>No diploma? No problem — click Save & Continue.</p>
             </div>
@@ -776,7 +776,7 @@ export default function ProfileSetup() {
       // ── Step 8: Postgraduate ───────────────────────────────────────────────
       case 8: return (
         <div>
-          <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', marginBottom: '20px', color: '#94a3b8', fontSize: '14px' }}>
+          <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', marginBottom: '20px', color: 'var(--text-secondary)', fontSize: '14px' }}>
             <input type="checkbox" checked={academic.has_pg} onChange={e => setAcademic(a => ({ ...a, has_pg: e.target.checked }))} style={{ width: '16px', height: '16px', accentColor: '#6366f1' }} />
             I have / am pursuing a Postgraduate degree
           </label>
@@ -843,7 +843,7 @@ export default function ProfileSetup() {
             <Field label="Portfolio Website"><input {...lField('portfolio_url')} className="ps-input" type="url" /></Field>
             <Field label="Personal Website"><input {...lField('personal_website')} className="ps-input" type="url" /></Field>
           </div>
-          <p style={{ color: '#64748b', fontSize: '13px', marginBottom: '12px' }}>Coding Profiles</p>
+          <p style={{ color: 'var(--text-secondary)', fontSize: '13px', marginBottom: '12px', fontWeight: 600 }}>Coding Profiles</p>
           <div style={row3}>
             <Field label="LeetCode"><input {...lField('leetcode_url')} className="ps-input" type="url" /></Field>
             <Field label="HackerRank"><input {...lField('hackerrank_url')} className="ps-input" type="url" /></Field>
@@ -881,7 +881,7 @@ export default function ProfileSetup() {
       // ── Step 15: Internships ───────────────────────────────────────────────
       case 15: return (
         <div>
-          <p style={{ color: '#94a3b8', fontSize: '14px', marginBottom: '20px' }}>Add internships here — they appear as Experience entries.</p>
+          <p style={{ color: 'var(--text-secondary)', fontSize: '14px', marginBottom: '20px' }}>Add internships here — they appear as Experience entries.</p>
           <ExperienceStep experience={experience.filter(e => e.employment_type === 'Internship')} onAdd={exp => addExp({ ...exp, employment_type: 'Internship' })} onRemove={removeExp} saving={saving} fresher={false} onFresherChange={() => {}} />
         </div>
       );
@@ -900,7 +900,7 @@ export default function ProfileSetup() {
           <Field label="Employment Type *">
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
               {['Full-time','Part-time','Internship','Contract','Freelance'].map(t => (
-                <label key={t} style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#94a3b8', fontSize: '14px', cursor: 'pointer' }}>
+                <label key={t} style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-secondary)', fontSize: '14px', cursor: 'pointer' }}>
                   <input type="checkbox" checked={prefs.preferred_employment_type.includes(t)} onChange={e => setPrefs(p => ({ ...p, preferred_employment_type: e.target.checked ? [...p.preferred_employment_type, t] : p.preferred_employment_type.filter(x => x !== t) }))} style={{ accentColor: '#6366f1' }} />
                   {t}
                 </label>
@@ -910,7 +910,7 @@ export default function ProfileSetup() {
           <Field label="Work Mode *">
             <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
               {['Remote','Hybrid','On-site','Any'].map(m => (
-                <label key={m} style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#94a3b8', fontSize: '14px', cursor: 'pointer' }}>
+                <label key={m} style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-secondary)', fontSize: '14px', cursor: 'pointer' }}>
                   <input type="radio" name="work-mode" value={m.toLowerCase()} checked={prefs.preferred_work_mode === m.toLowerCase() || prefs.preferred_work_mode === m} onChange={() => setPrefs(p => ({ ...p, preferred_work_mode: m.toLowerCase() }))} style={{ accentColor: '#6366f1' }} />
                   {m}
                 </label>
@@ -941,7 +941,7 @@ export default function ProfileSetup() {
               </select>
             </Field>
           </div>
-          <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', color: '#94a3b8', fontSize: '14px' }}>
+          <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', color: 'var(--text-secondary)', fontSize: '14px' }}>
             <input type="checkbox" checked={prefs.willing_to_relocate} onChange={e => setPrefs(p => ({ ...p, willing_to_relocate: e.target.checked }))} style={{ accentColor: '#6366f1' }} />
             Willing to relocate
           </label>

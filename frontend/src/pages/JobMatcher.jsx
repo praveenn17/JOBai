@@ -192,23 +192,23 @@ export default function JobMatcher() {
         <Alert type="info" style={{ marginBottom: 20 }}>
           <div>
             <strong>Job loaded from your Discovery feed:</strong>{' '}
-            <span style={{ color: '#f1f5f9' }}>{preloadedInfo.title}</span>
-            {preloadedInfo.company && <span style={{ color: '#94a3b8' }}> @ {preloadedInfo.company}</span>}
+            <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{preloadedInfo.title}</span>
+            {preloadedInfo.company && <span style={{ color: 'var(--text-secondary)' }}> @ {preloadedInfo.company}</span>}
           </div>
           {preloadedInfo.reason && (
-            <div style={{ marginTop: 4, fontSize: 12, color: '#64748b', fontStyle: 'italic' }}>
+            <div style={{ marginTop: 4, fontSize: 12, color: 'var(--text-secondary)', fontStyle: 'italic' }}>
               Why it matched: {preloadedInfo.reason}
             </div>
           )}
           {preloadedInfo.apply_url && preloadedInfo.apply_url.startsWith('http') && (
             <div style={{ marginTop: 6 }}>
               <a href={preloadedInfo.apply_url} target="_blank" rel="noreferrer"
-                style={{ color: '#60a5fa', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                style={{ color: 'var(--accent)', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 4, fontWeight: 500 }}>
                 <ExternalLink size={11} /> Open application page ↗
               </a>
             </div>
           )}
-          <div style={{ marginTop: 8, fontSize: 12, color: '#94a3b8' }}>
+          <div style={{ marginTop: 8, fontSize: 12, color: 'var(--text-secondary)' }}>
             ⓘ Click <strong>Analyze</strong> below to get your exact resume match score, skills matched, and missing requirements.
           </div>
         </Alert>
@@ -219,10 +219,10 @@ export default function JobMatcher() {
         {jobs.map((job, i) => (
           <Card key={i}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-              <span style={{ fontSize: 13, fontWeight: 700, color: '#475569', fontFamily: 'Space Mono,monospace' }}>
+              <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-secondary)', fontFamily: 'Space Mono,monospace' }}>
                 JOB #{i + 1}
                 {preloadedInfo && i === 0 && (
-                  <span style={{ marginLeft: 8, fontSize: 11, color: '#60a5fa', fontFamily: 'Syne,sans-serif', fontWeight: 400 }}>
+                  <span style={{ marginLeft: 8, fontSize: 11, color: 'var(--accent)', fontFamily: 'Syne,sans-serif', fontWeight: 500 }}>
                     (pre-loaded from feed)
                   </span>
                 )}
@@ -243,7 +243,7 @@ export default function JobMatcher() {
             {job.apply_url && job.apply_url.startsWith('http') && (
               <div style={{ marginBottom: 12 }}>
                 <a href={job.apply_url} target="_blank" rel="noreferrer"
-                  style={{ fontSize: 12, color: '#60a5fa', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  style={{ fontSize: 12, color: 'var(--accent)', display: 'inline-flex', alignItems: 'center', gap: 4, fontWeight: 500 }}>
                   <ExternalLink size={11} /> Open application page in new tab ↗
                 </a>
               </div>
@@ -256,7 +256,7 @@ export default function JobMatcher() {
               style={{ minHeight: 140 }}
             />
             {job.description.trim().length > 0 && job.description.trim().length < 50 && (
-              <p style={{ fontSize: 12, color: '#f87171', marginTop: 4 }}>
+              <p style={{ fontSize: 12, color: 'var(--danger)', marginTop: 4 }}>
                 Minimum 50 characters required ({job.description.trim().length}/50)
               </p>
             )}
@@ -290,16 +290,16 @@ export default function JobMatcher() {
       {/* ── Results ───────────────────────────────────────────────────── */}
       {results.length > 0 && (
         <div>
-          <h2 style={{ fontFamily: 'Syne,sans-serif', fontWeight: 700, fontSize: 18, color: '#f1f5f9', marginBottom: 16 }}>
+          <h2 style={{ fontFamily: 'Syne,sans-serif', fontWeight: 700, fontSize: 18, color: 'var(--text-primary)', marginBottom: 16 }}>
             Analysis Results — {results.filter(r => r.status === 'auto_apply').length} AUTO APPLY
             · {results.filter(r => r.status === 'ask_user').length} ASK USER
             · {results.filter(r => r.status === 'skipped').length} Skipped
           </h2>
 
           {/* Scoring explanation */}
-          <Card style={{ marginBottom: 16, background: 'rgba(37,99,235,0.05)', border: '1px solid rgba(37,99,235,0.2)' }}>
-            <p style={{ fontSize: 12, color: '#64748b', margin: 0, lineHeight: 1.8 }}>
-              <strong style={{ color: '#93c5fd' }}>How scores are calculated:</strong>{' '}
+          <Card style={{ marginBottom: 16, background: 'var(--accent-subtle)', border: '1px solid var(--border)' }}>
+            <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: 0, lineHeight: 1.8 }}>
+              <strong style={{ color: 'var(--accent)' }}>How scores are calculated:</strong>{' '}
               35% keyword match · 25% experience · 15% education · 15% achievements · 10% format.{' '}
               ≥50% = AUTO APPLY (AI recommends applying). &lt;50% = ASK USER (your confirmation needed).
             </p>
@@ -312,14 +312,14 @@ export default function JobMatcher() {
                   ? '1px solid rgba(34,197,94,0.35)'
                   : res.status === 'ask_user'
                     ? '1px solid rgba(245,158,11,0.35)'
-                    : '1px solid #1a2236'
+                    : '1px solid var(--border)'
               }}>
                 {/* Header Row */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
                   {res.match_score !== undefined && <ScoreRing score={res.match_score} />}
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontWeight: 700, fontSize: 16, color: '#f1f5f9', marginBottom: 4 }}>{res.title}</div>
-                    {res.company && <div style={{ fontSize: 13, color: '#475569', marginBottom: 6 }}>{res.company}</div>}
+                    <div style={{ fontWeight: 700, fontSize: 16, color: 'var(--text-primary)', marginBottom: 4 }}>{res.title}</div>
+                    {res.company && <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 6 }}>{res.company}</div>}
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                       <Badge color={statusColor(res.status)}>
                         {res.status === 'auto_apply' ? '✅ AUTO APPLY'
@@ -337,7 +337,7 @@ export default function JobMatcher() {
                     <div style={{ margin: '10px 0 0', padding: '10px 14px', background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.3)', borderRadius: 8, width: '100%' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
                         <AlertTriangle size={14} color="#f59e0b" />
-                        <span style={{ fontSize: 13, color: '#fbbf24', fontWeight: 600 }}>
+                        <span style={{ fontSize: 13, color: '#b45309', fontWeight: 600 }}>
                           Low Match ({res.match_score}%) — Your confirmation required before applying
                         </span>
                       </div>
@@ -359,22 +359,22 @@ export default function JobMatcher() {
                   )}
                   {res.job_id && (
                     <button onClick={() => toggle(res.job_id)}
-                      style={{ background: 'none', border: 'none', color: '#475569', cursor: 'pointer' }}>
+                      style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer' }}>
                       {expanded[res.job_id] ? <ChevronUp /> : <ChevronDown />}
                     </button>
                   )}
                 </div>
 
                 {/* Reason */}
-                <p style={{ fontSize: 13, color: '#64748b', marginTop: 12, fontStyle: 'italic' }}>{res.reason}</p>
+                <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 12, fontStyle: 'italic' }}>{res.reason}</p>
 
                 {/* Expanded Details */}
                 {res.job_id && expanded[res.job_id] && (
-                  <div style={{ marginTop: 16, borderTop: '1px solid #1a2236', paddingTop: 16 }}>
+                  <div style={{ marginTop: 16, borderTop: '1px solid var(--border)', paddingTop: 16 }}>
                     {/* Skills */}
                     {res.skills_match && (
                       <div style={{ marginBottom: 14 }}>
-                        <p style={{ fontSize: 12, color: '#475569', fontWeight: 700, marginBottom: 8, textTransform: 'uppercase' }}>Skills Analysis</p>
+                        <p style={{ fontSize: 12, color: 'var(--text-secondary)', fontWeight: 700, marginBottom: 8, textTransform: 'uppercase' }}>Skills Analysis</p>
                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                           {(res.skills_match.matched || []).map(s => <Badge key={s} color="green">✓ {s}</Badge>)}
                           {(res.skills_match.missing || []).map(s => <Badge key={s} color="red">✗ Missing: {s}</Badge>)}
@@ -384,8 +384,8 @@ export default function JobMatcher() {
                     )}
                     {res.experience_match && (
                       <div style={{ marginBottom: 14 }}>
-                        <p style={{ fontSize: 12, color: '#475569', fontWeight: 700, marginBottom: 6, textTransform: 'uppercase' }}>Experience Match</p>
-                        <p style={{ fontSize: 12, color: '#64748b' }}>
+                        <p style={{ fontSize: 12, color: 'var(--text-secondary)', fontWeight: 700, marginBottom: 6, textTransform: 'uppercase' }}>Experience Match</p>
+                        <p style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
                           Required: {res.experience_match.required_years ?? 'N/A'} yr(s) ·
                           You have: {res.experience_match.candidate_years ?? 'N/A'} yr(s) ·
                           {res.experience_match.meets_requirement ? ' ✅ Meets requirement' : ' ⚠️ Below requirement'}
@@ -394,7 +394,7 @@ export default function JobMatcher() {
                     )}
                     {res.strengths?.length > 0 && (
                       <div style={{ marginBottom: 14 }}>
-                        <p style={{ fontSize: 12, color: '#475569', fontWeight: 700, marginBottom: 8, textTransform: 'uppercase' }}>Your Strengths</p>
+                        <p style={{ fontSize: 12, color: 'var(--text-secondary)', fontWeight: 700, marginBottom: 8, textTransform: 'uppercase' }}>Your Strengths</p>
                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                           {res.strengths.map(s => <Badge key={s} color="blue">{s}</Badge>)}
                         </div>
@@ -402,7 +402,7 @@ export default function JobMatcher() {
                     )}
                     {res.ats_issues?.length > 0 && (
                       <div style={{ marginBottom: 14 }}>
-                        <p style={{ fontSize: 12, color: '#475569', fontWeight: 700, marginBottom: 8, textTransform: 'uppercase' }}>ATS Issues to Fix</p>
+                        <p style={{ fontSize: 12, color: 'var(--text-secondary)', fontWeight: 700, marginBottom: 8, textTransform: 'uppercase' }}>ATS Issues to Fix</p>
                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                           {res.ats_issues.map(s => <Badge key={s} color="red">{s}</Badge>)}
                         </div>
@@ -445,9 +445,9 @@ export default function JobMatcher() {
                         {/* Tailored Resume Preview */}
                         {(tailored[res.job_id] || applyResults[res.job_id]?.tailored_resume) && (
                           <div style={{ marginBottom: 14 }}>
-                            <p style={{ fontSize: 12, color: '#475569', fontWeight: 700, marginBottom: 8, textTransform: 'uppercase' }}>Tailored Resume Preview</p>
-                            <div style={{ background: '#111827', border: '1px solid #1e2d47', borderRadius: 8, padding: 14, maxHeight: 240, overflowY: 'auto' }}>
-                              <pre style={{ fontFamily: 'Space Mono,monospace', fontSize: 11, color: '#94a3b8', whiteSpace: 'pre-wrap', margin: 0 }}>
+                            <p style={{ fontSize: 12, color: 'var(--text-secondary)', fontWeight: 700, marginBottom: 8, textTransform: 'uppercase' }}>Tailored Resume Preview</p>
+                            <div style={{ background: 'var(--bg-alt)', border: '1px solid var(--border)', borderRadius: 8, padding: 14, maxHeight: 240, overflowY: 'auto' }}>
+                              <pre style={{ fontFamily: 'Space Mono,monospace', fontSize: 11, color: 'var(--text-primary)', whiteSpace: 'pre-wrap', margin: 0 }}>
                                 {tailored[res.job_id] || applyResults[res.job_id]?.tailored_resume}
                               </pre>
                             </div>
@@ -455,8 +455,8 @@ export default function JobMatcher() {
                         )}
 
                         {/* AI Q&A */}
-                        <div style={{ borderTop: '1px solid #1a2236', paddingTop: 14 }}>
-                          <p style={{ fontSize: 12, color: '#475569', fontWeight: 700, marginBottom: 8, textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <div style={{ borderTop: '1px solid var(--border)', paddingTop: 14 }}>
+                          <p style={{ fontSize: 12, color: 'var(--text-secondary)', fontWeight: 700, marginBottom: 8, textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: 6 }}>
                             <MessageSquare size={12} /> AI Question Helper
                           </p>
                           <div style={{ display: 'flex', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
@@ -464,10 +464,10 @@ export default function JobMatcher() {
                               value={activeJobId === res.job_id ? question : ''}
                               onChange={e => { setQuestion(e.target.value); setActiveJobId(res.job_id); }}
                               placeholder="e.g. Why should we hire you?"
-                              style={{ flex: 1, minWidth: 200, background: '#111827', border: '1px solid #1e2d47', borderRadius: 8, padding: '8px 12px', color: '#e2e8f0', fontSize: 13, fontFamily: 'Syne,sans-serif', outline: 'none' }}
+                              style={{ flex: 1, minWidth: 200, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, padding: '8px 12px', color: 'var(--text-primary)', fontSize: 13, fontFamily: 'Syne,sans-serif', outline: 'none' }}
                             />
                             <select value={personality} onChange={e => setPersonality(e.target.value)}
-                              style={{ background: '#111827', border: '1px solid #1e2d47', borderRadius: 8, padding: '8px 12px', color: '#94a3b8', fontSize: 12, fontFamily: 'Syne,sans-serif', outline: 'none', cursor: 'pointer' }}>
+                              style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, padding: '8px 12px', color: 'var(--text-primary)', fontSize: 12, fontFamily: 'Syne,sans-serif', outline: 'none', cursor: 'pointer', colorScheme: 'light' }}>
                               <option value="formal_confident">Formal + Confident (Default)</option>
                               <option value="formal">Formal</option>
                               <option value="confident">Confident</option>
@@ -478,9 +478,9 @@ export default function JobMatcher() {
                             </Btn>
                           </div>
                           {answer && activeJobId === res.job_id && (
-                            <div style={{ background: 'rgba(37,99,235,0.07)', border: '1px solid rgba(37,99,235,0.2)', borderRadius: 8, padding: 12 }}>
-                              <p style={{ fontSize: 13, color: '#93c5fd', lineHeight: 1.7 }}>{answer}</p>
-                              <p style={{ fontSize: 11, color: '#334155', marginTop: 6, fontFamily: 'Space Mono,monospace' }}>Tone: {personality.replace('_', ' ')}</p>
+                            <div style={{ background: 'var(--accent-subtle)', border: '1px solid var(--border)', borderRadius: 8, padding: 12 }}>
+                              <p style={{ fontSize: 13, color: 'var(--text-primary)', lineHeight: 1.7 }}>{answer}</p>
+                              <p style={{ fontSize: 11, color: 'var(--text-tertiary)', marginTop: 6, fontFamily: 'Space Mono,monospace' }}>Tone: {personality.replace('_', ' ')}</p>
                             </div>
                           )}
                         </div>
@@ -491,7 +491,7 @@ export default function JobMatcher() {
 
                 {res.job_id && (
                   <button onClick={() => toggle(res.job_id)}
-                    style={{ marginTop: 10, background: 'none', border: 'none', color: '#334155', cursor: 'pointer', fontSize: 12 }}>
+                    style={{ marginTop: 10, background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: 12 }}>
                     {expanded[res.job_id] ? 'Show less ▲' : 'Show details ▼'}
                   </button>
                 )}
@@ -503,11 +503,11 @@ export default function JobMatcher() {
 
       {/* ── Empty / Initial state ──────────────────────────────────────── */}
       {!analyzing && results.length === 0 && !preloadedInfo && (
-        <Card style={{ background: 'rgba(37,99,235,0.04)', border: '1px solid rgba(37,99,235,0.2)', marginTop: 8 }}>
+        <Card style={{ background: 'var(--accent-subtle)', border: '1px solid var(--border)', marginTop: 8 }}>
           <div style={{ textAlign: 'center', padding: '32px 20px' }}>
-            <BarChart2 size={40} style={{ color: '#2563eb', marginBottom: 16, opacity: 0.6 }} />
-            <p style={{ fontWeight: 700, fontSize: 16, color: '#64748b', marginBottom: 8 }}>No jobs to analyze yet</p>
-            <p style={{ fontSize: 13, color: '#334155', maxWidth: 420, margin: '0 auto 20px' }}>
+            <BarChart2 size={40} style={{ color: 'var(--accent)', marginBottom: 16, opacity: 0.8 }} />
+            <p style={{ fontWeight: 700, fontSize: 16, color: 'var(--text-primary)', marginBottom: 8 }}>No jobs to analyze yet</p>
+            <p style={{ fontSize: 13, color: 'var(--text-secondary)', maxWidth: 420, margin: '0 auto 20px' }}>
               You can paste job descriptions above and click <strong>Analyze</strong>, or go to{' '}
               <strong>Discover Jobs</strong> to find AI-recommended roles and send them here.
             </p>

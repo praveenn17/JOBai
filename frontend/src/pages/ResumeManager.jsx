@@ -100,26 +100,26 @@ export default function ResumeManager() {
         <div
           onClick={() => !uploading && fileRef.current.click()}
           style={{
-            border: '2px dashed #1e2d47', borderRadius: 10, padding: '40px 20px', textAlign: 'center',
-            cursor: uploading ? 'not-allowed' : 'pointer', transition: 'all 0.2s',
+            border: '2px dashed var(--border)', borderRadius: 10, padding: '40px 20px', textAlign: 'center',
+            cursor: uploading ? 'not-allowed' : 'pointer', transition: 'all 0.2s', background: 'var(--surface)',
           }}
-          onMouseEnter={e => !uploading && (e.currentTarget.style.borderColor = '#2563eb')}
-          onMouseLeave={e => (e.currentTarget.style.borderColor = '#1e2d47')}
+          onMouseEnter={e => !uploading && (e.currentTarget.style.borderColor = 'var(--accent)')}
+          onMouseLeave={e => (e.currentTarget.style.borderColor = 'var(--border)')}
         >
           {uploading ? (
             <div>
               <Loader text={uploadProgress > 0 ? `Uploading… ${uploadProgress}%` : 'Uploading & parsing resume…'} />
               {uploadProgress > 0 && (
-                <div style={{ marginTop: 12, height: 4, background: '#1a2236', borderRadius: 99, overflow: 'hidden', maxWidth: 300, margin: '12px auto 0' }}>
-                  <div style={{ height: '100%', width: `${uploadProgress}%`, background: '#2563eb', borderRadius: 99, transition: 'width 0.3s' }} />
+                <div style={{ marginTop: 12, height: 4, background: 'var(--border)', borderRadius: 99, overflow: 'hidden', maxWidth: 300, margin: '12px auto 0' }}>
+                  <div style={{ height: '100%', width: `${uploadProgress}%`, background: 'var(--accent)', borderRadius: 99, transition: 'width 0.3s' }} />
                 </div>
               )}
             </div>
           ) : (
             <>
-              <Upload size={36} color="#2563eb" style={{ marginBottom: 12 }} />
-              <p style={{ fontWeight: 700, color: '#cbd5e1', marginBottom: 6 }}>Drop your resume here or click to upload</p>
-              <p style={{ fontSize: 13, color: '#475569' }}>Supports PDF and DOCX — Max 10 MB</p>
+              <Upload size={36} color="var(--accent)" style={{ marginBottom: 12 }} />
+              <p style={{ fontWeight: 700, color: 'var(--text-primary)', marginBottom: 6, fontSize: 15 }}>Drop your resume here or click to upload</p>
+              <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Supports PDF and DOCX — Max 10 MB</p>
             </>
           )}
         </div>
@@ -133,18 +133,18 @@ export default function ResumeManager() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           {resumes.map(r => (
             <Card key={r.id} style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
-              <div style={{ width: 44, height: 44, borderRadius: 10, background: r.is_active ? 'rgba(37,99,235,0.15)' : '#161d2e', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                <FileText size={20} color={r.is_active ? '#60a5fa' : '#475569'} />
+              <div style={{ width: 44, height: 44, borderRadius: 10, background: r.is_active ? 'var(--accent-subtle)' : 'var(--bg-alt)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <FileText size={20} color={r.is_active ? 'var(--accent)' : 'var(--text-secondary)'} />
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontWeight: 700, color: '#e2e8f0', fontSize: 14, marginBottom: 4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: 15, marginBottom: 4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {r.original_name}
                 </div>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   {r.is_active ? <Badge color="green">Active</Badge> : <Badge color="gray">Inactive</Badge>}
                   <Badge color="blue">{r.file_type?.toUpperCase()}</Badge>
                   {r.parsed_text ? <Badge color="purple">Parsed ✓</Badge> : <Badge color="yellow">Not Parsed</Badge>}
-                  <span style={{ fontSize: 11, color: '#334155', fontFamily: 'Space Mono,monospace', alignSelf: 'center' }}>
+                  <span style={{ fontSize: 11, color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)', alignSelf: 'center' }}>
                     {new Date(r.created_at).toLocaleDateString()}
                   </span>
                 </div>
@@ -173,18 +173,18 @@ export default function ResumeManager() {
       {/* Preview Modal */}
       {preview && (
         <div
-          style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}
+          style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.45)', backdropFilter: 'blur(4px)', zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}
           onClick={() => setPreview(null)}
         >
           <div
-            style={{ background: '#0d1117', border: '1px solid #1a2236', borderRadius: 14, maxWidth: 700, width: '100%', maxHeight: '80vh', overflow: 'auto', padding: 28 }}
+            style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 14, maxWidth: 700, width: '100%', maxHeight: '80vh', overflow: 'auto', padding: 28, boxShadow: 'var(--shadow-lg)' }}
             onClick={e => e.stopPropagation()}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-              <h3 style={{ color: '#f1f5f9', fontWeight: 700 }}>{preview.original_name}</h3>
-              <button onClick={() => setPreview(null)} style={{ background: 'none', border: 'none', color: '#475569', cursor: 'pointer', fontSize: 20 }}>×</button>
+              <h3 style={{ color: 'var(--text-primary)', fontWeight: 700, fontSize: 16 }}>{preview.original_name}</h3>
+              <button onClick={() => setPreview(null)} style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: 20 }}>×</button>
             </div>
-            <pre style={{ fontFamily: 'Space Mono,monospace', fontSize: 12, color: '#94a3b8', whiteSpace: 'pre-wrap', lineHeight: 1.6 }}>
+            <pre style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--text-primary)', background: 'var(--bg-alt)', border: '1px solid var(--border)', borderRadius: 8, padding: 16, whiteSpace: 'pre-wrap', lineHeight: 1.6 }}>
               {preview.parsed_text || 'No parsed text available for this resume.'}
             </pre>
           </div>

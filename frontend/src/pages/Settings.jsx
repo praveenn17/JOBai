@@ -125,8 +125,8 @@ export default function Settings() {
 
   const sectionTitle = (icon, label) => (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 18 }}>
-      {React.createElement(icon, { size: 16, color: '#60a5fa' })}
-      <h2 style={{ fontSize: 15, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: 1, margin: 0 }}>{label}</h2>
+      {React.createElement(icon, { size: 16, color: 'var(--accent)' })}
+      <h2 style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: 1, margin: 0 }}>{label}</h2>
     </div>
   );
 
@@ -144,8 +144,8 @@ export default function Settings() {
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
           <Btn loading={saving.profile} onClick={saveProfile}><Save size={14} /> Save Profile</Btn>
-          <div style={{ fontSize: 12, color: '#334155' }}>
-            Email: <span style={{ color: '#60a5fa' }}>{user?.email}</span> (cannot be changed)
+          <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+            Email: <span style={{ color: 'var(--accent)', fontWeight: 600 }}>{user?.email}</span> (cannot be changed)
           </div>
         </div>
       </Card>
@@ -160,17 +160,21 @@ export default function Settings() {
           <Input label="Key Skills"           value={prefs.skills}               onChange={setPref('skills')}               placeholder="React, Python, Node.js" />
           <Input label="Minimum Salary (₹)"  type="number" value={prefs.min_salary} onChange={setPref('min_salary')}       placeholder="0 for any" />
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <label style={{ fontSize: 13, color: '#94a3b8', fontWeight: 500 }}>Daily Discovery Time</label>
+            <label style={{ fontSize: 13, color: 'var(--text-secondary)', fontWeight: 500 }}>Daily Discovery Time</label>
             <input
               type="time" value={prefs.discovery_time} onChange={setPref('discovery_time')}
-              style={{ background: '#111827', border: '1px solid #1e2d47', borderRadius: 8, padding: '10px 14px', color: '#e2e8f0', fontSize: 14, fontFamily: 'Syne,sans-serif', outline: 'none' }}
+              style={{
+                background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8,
+                padding: '10px 14px', color: 'var(--text-primary)', fontSize: 14,
+                fontFamily: 'var(--font-sans)', outline: 'none', colorScheme: 'light'
+              }}
             />
           </div>
         </div>
-        <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', marginBottom: 16, fontSize: 14, color: '#94a3b8' }}>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', marginBottom: 16, fontSize: 14, color: 'var(--text-primary)' }}>
           <input
             type="checkbox" checked={prefs.daily_discovery_enabled} onChange={setPref('daily_discovery_enabled')}
-            style={{ width: 16, height: 16, accentColor: '#2563eb' }}
+            style={{ width: 16, height: 16, accentColor: 'var(--accent)' }}
           />
           Enable daily AI job discovery (runs automatically at scheduled time)
         </label>
@@ -180,10 +184,10 @@ export default function Settings() {
       {/* ── Email Configuration ─────────────────────────────────────────── */}
       <Card style={{ marginBottom: 20 }}>
         {sectionTitle(Mail, 'Email Configuration')}
-        <p style={{ fontSize: 13, color: '#475569', marginBottom: 14, lineHeight: 1.6 }}>
-          Set <code style={{ background: '#111827', padding: '2px 6px', borderRadius: 4, color: '#60a5fa', fontSize: 11 }}>EMAIL_USER</code> and{' '}
-          <code style={{ background: '#111827', padding: '2px 6px', borderRadius: 4, color: '#60a5fa', fontSize: 11 }}>EMAIL_PASS</code>{' '}
-          in your backend <strong style={{ color: '#cbd5e1' }}>.env</strong> to enable email applications.
+        <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 14, lineHeight: 1.6 }}>
+          Set <code style={{ background: 'var(--bg-alt)', border: '1px solid var(--border)', padding: '2px 6px', borderRadius: 4, color: 'var(--accent)', fontSize: 11, fontFamily: 'var(--font-mono)' }}>EMAIL_USER</code> and{' '}
+          <code style={{ background: 'var(--bg-alt)', border: '1px solid var(--border)', padding: '2px 6px', borderRadius: 4, color: 'var(--accent)', fontSize: 11, fontFamily: 'var(--font-mono)' }}>EMAIL_PASS</code>{' '}
+          in your backend <strong style={{ color: 'var(--text-primary)' }}>.env</strong> to enable email applications.
         </p>
 
         {emailConfig && (
@@ -194,12 +198,12 @@ export default function Settings() {
           </Alert>
         )}
 
-        <div style={{ background: '#111827', border: '1px solid #1e2d47', borderRadius: 8, padding: '12px 16px', marginBottom: 14, fontFamily: 'Space Mono,monospace', fontSize: 12, color: '#475569', lineHeight: 2 }}>
-          <div><span style={{ color: '#334155' }}># backend/.env</span></div>
-          <div><span style={{ color: '#60a5fa' }}>EMAIL_HOST</span>=smtp.gmail.com</div>
-          <div><span style={{ color: '#60a5fa' }}>EMAIL_PORT</span>=587</div>
-          <div><span style={{ color: '#60a5fa' }}>EMAIL_USER</span>=your.gmail@gmail.com</div>
-          <div><span style={{ color: '#60a5fa' }}>EMAIL_PASS</span>=your_16char_app_password</div>
+        <div style={{ background: 'var(--bg-alt)', border: '1px solid var(--border)', borderRadius: 8, padding: '12px 16px', marginBottom: 14, fontFamily: 'var(--font-mono)', fontSize: 12.5, color: 'var(--text-primary)', lineHeight: 2 }}>
+          <div><span style={{ color: 'var(--text-tertiary)' }}># backend/.env</span></div>
+          <div><span style={{ color: 'var(--accent)', fontWeight: 600 }}>EMAIL_HOST</span>=smtp.gmail.com</div>
+          <div><span style={{ color: 'var(--accent)', fontWeight: 600 }}>EMAIL_PORT</span>=587</div>
+          <div><span style={{ color: 'var(--accent)', fontWeight: 600 }}>EMAIL_USER</span>=your.gmail@gmail.com</div>
+          <div><span style={{ color: 'var(--accent)', fontWeight: 600 }}>EMAIL_PASS</span>=your_16char_app_password</div>
         </div>
 
         <Btn variant="ghost" loading={checking} onClick={checkEmail}><Mail size={14} /> Test Email Config</Btn>
@@ -215,9 +219,9 @@ export default function Settings() {
             { label: 'Email Status',  value: user?.email_verified ? 'Verified ✓' : 'Unverified' },
             { label: 'Platform',      value: 'JobAI v20' },
           ].map(({ label, value }) => (
-            <div key={label} style={{ background: '#111827', border: '1px solid #1a2236', borderRadius: 8, padding: '10px 14px' }}>
-              <div style={{ fontSize: 11, color: '#334155', marginBottom: 4, fontFamily: 'Space Mono,monospace', textTransform: 'uppercase' }}>{label}</div>
-              <div style={{ fontSize: 14, color: '#94a3b8', fontWeight: 600 }}>{value}</div>
+            <div key={label} style={{ background: 'var(--bg-alt)', border: '1px solid var(--border)', borderRadius: 8, padding: '12px 16px' }}>
+              <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginBottom: 4, fontFamily: 'var(--font-mono)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{label}</div>
+              <div style={{ fontSize: 14, color: 'var(--text-primary)', fontWeight: 700 }}>{value}</div>
             </div>
           ))}
         </div>
@@ -237,9 +241,9 @@ export default function Settings() {
       </Card>
 
       {/* ── Danger Zone ─────────────────────────────────────────────────── */}
-      <Card style={{ border: '1px solid rgba(239,68,68,0.3)', background: 'rgba(239,68,68,0.03)' }}>
+      <Card style={{ border: '1px solid rgba(239,68,68,0.3)', background: '#fef2f2' }}>
         {sectionTitle(Trash2, 'Danger Zone')}
-        <p style={{ fontSize: 13, color: '#475569', marginBottom: 14 }}>
+        <p style={{ fontSize: 13, color: '#991b1b', marginBottom: 14 }}>
           Permanently delete your account and all data. This cannot be undone.
         </p>
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>

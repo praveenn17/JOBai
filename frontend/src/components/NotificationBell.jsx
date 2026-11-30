@@ -81,11 +81,11 @@ export default function NotificationBell() {
         onClick={() => { setOpen(o => !o); }}
         style={{
           position: 'relative', background: 'none', border: 'none',
-          cursor: 'pointer', padding: 6, borderRadius: 8, color: '#64748b',
+          cursor: 'pointer', padding: 6, borderRadius: 8, color: 'var(--text-secondary)',
           display: 'flex', alignItems: 'center', transition: 'color 0.15s',
         }}
-        onMouseEnter={e => (e.currentTarget.style.color = '#94a3b8')}
-        onMouseLeave={e => (e.currentTarget.style.color = '#64748b')}
+        onMouseEnter={e => (e.currentTarget.style.color = 'var(--text-primary)')}
+        onMouseLeave={e => (e.currentTarget.style.color = 'var(--text-secondary)')}
         title="Notifications"
       >
         <Bell size={18} />
