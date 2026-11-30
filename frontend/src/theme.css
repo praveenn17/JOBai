@@ -1,0 +1,150 @@
+/* ============================================================
+   JOBai Design System — theme.css
+   Light-theme, premium SaaS aesthetic inspired by TasteSkill
+   ============================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=DM+Mono:wght@400;500&display=swap');
+
+/* ── Reset & base ─────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { font-size: 16px; -webkit-font-smoothing: antialiased; scroll-behavior: smooth; }
+
+/* ── Design tokens ─────────────────────────────────────────── */
+:root {
+  /* Typography */
+  --font-heading : 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-body    : 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-mono    : 'DM Mono', 'Fira Code', monospace;
+
+  /* Background + surface */
+  --bg           : #f4f6fb;
+  --bg-alt       : #eef1f8;
+  --surface      : #ffffff;
+  --surface-alt  : #f8fafd;
+  --surface-raised: #ffffff;
+
+  /* Borders */
+  --border       : #e3e8f0;
+  --border-strong: #c8d1e0;
+
+  /* Text */
+  --text-primary  : #0f172a;
+  --text-secondary: #475569;
+  --text-tertiary : #94a3b8;
+  --text-inverse  : #ffffff;
+
+  /* Accent */
+  --accent        : #2563eb;
+  --accent-light  : #eff6ff;
+  --accent-mid    : #bfdbfe;
+  --accent-dark   : #1d4ed8;
+  --accent-fg     : #ffffff;
+
+  /* Status colours */
+  --green         : #16a34a;
+  --green-bg      : #f0fdf4;
+  --green-border  : #bbf7d0;
+  --yellow        : #d97706;
+  --yellow-bg     : #fffbeb;
+  --yellow-border : #fde68a;
+  --red           : #dc2626;
+  --red-bg        : #fef2f2;
+  --red-border    : #fecaca;
+  --purple        : #7c3aed;
+  --purple-bg     : #f5f3ff;
+  --purple-border : #ddd6fe;
+
+  /* Border-radius scale */
+  --r-xs  : 4px;
+  --r-sm  : 8px;
+  --r-md  : 12px;
+  --r-lg  : 16px;
+  --r-xl  : 20px;
+  --r-pill: 999px;
+
+  /* Spacing scale (multiples of 4) */
+  --sp-1  : 4px;
+  --sp-2  : 8px;
+  --sp-3  : 12px;
+  --sp-4  : 16px;
+  --sp-5  : 20px;
+  --sp-6  : 24px;
+  --sp-8  : 32px;
+  --sp-10 : 40px;
+  --sp-12 : 48px;
+
+  /* Shadows & elevation */
+  --shadow-xs  : 0 1px 2px rgba(15,23,42,0.06);
+  --shadow-sm  : 0 2px 8px rgba(15,23,42,0.08), 0 1px 2px rgba(15,23,42,0.04);
+  --shadow-md  : 0 4px 16px rgba(15,23,42,0.1),  0 2px 4px rgba(15,23,42,0.06);
+  --shadow-lg  : 0 8px 32px rgba(15,23,42,0.12), 0 4px 8px rgba(15,23,42,0.08);
+  --shadow-xl  : 0 16px 48px rgba(15,23,42,0.16),0 8px 16px rgba(15,23,42,0.1);
+  --shadow-accent: 0 4px 16px rgba(37,99,235,0.24);
+
+  /* Transitions */
+  --ease-out : cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in  : cubic-bezier(0.4, 0, 1, 1);
+  --t-fast   : 120ms;
+  --t-base   : 200ms;
+  --t-slow   : 350ms;
+
+  /* Z-index scale */
+  --z-base    : 1;
+  --z-dropdown: 100;
+  --z-sticky  : 200;
+  --z-modal   : 400;
+  --z-toast   : 600;
+}
+
+/* ── Global base styles ────────────────────────────────────── */
+body {
+  font-family    : var(--font-body);
+  background     : var(--bg);
+  color          : var(--text-primary);
+  line-height    : 1.6;
+  font-size      : 15px;
+  min-height     : 100vh;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family : var(--font-heading);
+  line-height : 1.25;
+  color       : var(--text-primary);
+}
+
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+button { font-family: var(--font-body); }
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: var(--r-pill); }
+::-webkit-scrollbar-thumb:hover { background: var(--text-tertiary); }
+
+/* ── Focus rings ───────────────────────────────────────────── */
+:focus-visible {
+  outline       : 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius : var(--r-xs);
+}
+
+/* ── Utility classes ───────────────────────────────────────── */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
+
+/* ── Keyframe animations ───────────────────────────────────── */
+@keyframes spin    { to { transform: rotate(360deg); } }
+@keyframes fadeIn  { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes slideIn { from { transform: translateX(120%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+@keyframes popIn   { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes pulseRing { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* ── Responsive breakpoints (reference only — used in JS) ─── */
+/* sm: 640px   md: 768px   lg: 1024px   xl: 1280px */

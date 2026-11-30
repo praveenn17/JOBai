@@ -1,46 +1,88 @@
+/**
+ * Confirm.jsx — Modal confirmation dialog, light theme.
+ */
 import React, { createContext, useContext, useState, useCallback } from 'react';
 import { Btn } from './UI';
 
 const ConfirmCtx = createContext(null);
 
 export function ConfirmProvider({ children }) {
-  const [state, setState] = useState(null); // { message, resolve }
+  const [state, setState] = useState(null);
 
-  const confirm = useCallback((message, opts = {}) => {
-    return new Promise((resolve) => {
-      setState({ message, resolve, opts });
-    });
-  }, []);
+  const confirm = useCallback((message, opts = {}) =>
+    new Promise(resolve => setState({ message, resolve, opts })), []);
 
-  const handle = (val) => {
-    state?.resolve(val);
-    setState(null);
-  };
+  const handle = (val) => { state?.resolve(val); setState(null); };
 
   return (
     <ConfirmCtx.Provider value={confirm}>
       {children}
       {state && (
         <div style={{
-          position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', zIndex: 9998,
-          display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20
+          position       : 'fixed',
+          inset          : 0,
+          background     : 'rgba(15,23,42,0.4)',
+          backdropFilter : 'blur(4px)',
+          zIndex         : 'var(--z-modal)',
+          display        : 'flex',
+          alignItems     : 'center',
+          justifyContent : 'center',
+          padding        : 20,
+          animation      : 'fadeIn 0.15s var(--ease-out)',
         }}>
           <div style={{
-            background: '#0d1117', border: '1px solid #1a2236', borderRadius: 14,
-            padding: 28, maxWidth: 380, width: '100%',
-            boxShadow: '0 20px 60px rgba(0,0,0,0.6)',
-            animation: 'popIn 0.2s ease'
+            background  : 'var(--surface)',
+            border      : '1px solid var(--border)',
+            borderRadius: 'var(--r-lg)',
+            padding     : 28,
+            maxWidth    : 400,
+            width       : '100%',
+            boxShadow   : 'var(--shadow-xl)',
+            animation   : 'popIn 0.2s var(--ease-out)',
           }}>
-            <style>{`@keyframes popIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }`}</style>
-            <h3 style={{ color: '#f1f5f9', fontFamily: 'Syne,sans-serif', fontWeight: 700, fontSize: 16, marginBottom: 10 }}>
+            {/* Icon */}
+            <div style={{
+              width         : 44,
+              height        : 44,
+              borderRadius  : 'var(--r-md)',
+              background    : state.opts?.danger ? 'var(--red-bg)' : 'var(--accent-light)',
+              border        : `1px solid ${state.opts?.danger ? 'var(--red-border)' : 'var(--accent-mid)'}`,
+              display       : 'flex',
+              alignItems    : 'center',
+              justifyContent: 'center',
+              marginBottom  : 'var(--sp-4)',
+              fontSize      : 20,
+            }}>
+              {state.opts?.danger ? '⚠' : '?'}
+            </div>
+
+            <h3 style={{
+              color       : 'var(--text-primary)',
+              fontFamily  : 'var(--font-heading)',
+              fontWeight  : 700,
+              fontSize    : 16,
+              marginBottom: 8,
+            }}>
               {state.opts?.title || 'Confirm Action'}
             </h3>
-            <p style={{ color: '#94a3b8', fontSize: 14, lineHeight: 1.6, marginBottom: 24 }}>
+            <p style={{
+              color       : 'var(--text-secondary)',
+              fontSize    : 14,
+              lineHeight  : 1.6,
+              marginBottom: 24,
+            }}>
               {state.message}
             </p>
+
             <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-              <Btn variant="secondary" size="sm" onClick={() => handle(false)}>Cancel</Btn>
-              <Btn variant={state.opts?.danger ? 'danger' : 'primary'} size="sm" onClick={() => handle(true)}>
+              <Btn variant="secondary" size="sm" onClick={() => handle(false)}>
+                Cancel
+              </Btn>
+              <Btn
+                variant={state.opts?.danger ? 'danger' : 'primary'}
+                size="sm"
+                onClick={() => handle(true)}
+              >
                 {state.opts?.confirmLabel || 'Confirm'}
               </Btn>
             </div>
