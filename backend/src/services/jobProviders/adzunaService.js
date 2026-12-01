@@ -251,7 +251,7 @@ async function searchJobs(options = {}) {
 
   // 4. Execute live API call
   const targetUrl = buildSearchUrl({ ...options, country: countryCode });
-  logger.info(`[Adzuna] Executing live search (country: ${countryCode}, page: ${page})`);
+  logger.info(`[Adzuna] Executing live search (country: ${countryCode}, page: ${page}, what: "${what || ''}", where: "${where || ''}")`);
 
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
@@ -323,12 +323,14 @@ async function searchJobs(options = {}) {
       }
     }
 
-    // Cache successful search results
-    queryCache.set(cacheKey, {
-      timestamp: Date.now(),
-      jobs: normalizedJobs,
-      total: payload.count || normalizedJobs.length,
-    });
+    // Cache successful non-empty search results
+    if (normalizedJobs.length > 0) {
+      queryCache.set(cacheKey, {
+        timestamp: Date.now(),
+        jobs: normalizedJobs,
+        total: payload.count || normalizedJobs.length,
+      });
+    }
 
     logger.info(`[Adzuna] Found ${normalizedJobs.length} listings for ${countryCode}`);
 

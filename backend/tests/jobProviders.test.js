@@ -524,6 +524,75 @@ test('discoveryOrchestrator: searchAdzunaOnDemand handles unconfigured state cle
   }
 });
 
+test('discoveryOrchestrator: extractDiscoveryCriteria skips job_types and Remote location for Adzuna', () => {
+  const c1 = discoveryOrchestrator.extractDiscoveryCriteria(
+    { preferred_roles: 'Full Stack Developer, Backend Dev', preferred_locations: 'Remote', job_types: 'Internship, Full-time' },
+    { city: 'Dhanbad', country: 'India', areas_of_interest: 'ML Engineer' }
+  );
+  assert.strictEqual(c1.keywords, 'Full Stack Developer');
+  assert.strictEqual(c1.location, '');
+  assert.strictEqual(c1.country, 'in');
+
+  const c2 = discoveryOrchestrator.extractDiscoveryCriteria(
+    { preferred_roles: null, preferred_locations: null, job_types: null },
+    { city: 'Kota', country: 'India', preferred_roles: '["React Developer","Node Developer"]', preferred_locations: '["Delhi","Mumbai"]' }
+  );
+  assert.strictEqual(c2.keywords, 'React Developer');
+  assert.strictEqual(c2.location, 'Delhi');
+  assert.strictEqual(c2.country, 'in');
+});
+
+test('discoveryOrchestrator: searchAdzunaOnDemand falls back to country-wide query when narrow city returns 0', async () => {
+  const oldId = process.env.ADZUNA_APP_ID;
+  const oldKey = process.env.ADZUNA_APP_KEY;
+  const origFetch = global.fetch;
+  process.env.ADZUNA_APP_ID = 'test_app_id';
+  process.env.ADZUNA_APP_KEY = 'test_app_key';
+  adzunaService.clearCache();
+
+  const calls = [];
+  global.fetch = async (url) => {
+    calls.push(String(url));
+    const u = new URL(String(url));
+    const whereParam = u.searchParams.get('where') || '';
+    const results = whereParam === 'dhanbad' ? [] : [{
+      id: 'adz_fallback_1',
+      title: 'ML Engineer',
+      company: { display_name: 'India AI Labs' },
+      location: { display_name: 'Bangalore, Karnataka' },
+      redirect_url: 'https://www.adzuna.in/land/ad/adz_fallback_1',
+      description: 'Machine learning role',
+      created: '2026-11-26T10:00:00Z',
+    }];
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({ results, count: results.length }),
+      text: async () => JSON.stringify({ results, count: results.length }),
+    };
+  };
+
+  try {
+    const res = await discoveryOrchestrator.searchAdzunaOnDemand({
+      userId: 'user_orch_1',
+      what: 'ML Engineer',
+      where: 'Dhanbad',
+      country: 'in',
+    });
+    assert.strictEqual(res.ok, true);
+    assert.strictEqual(res.count, 1);
+    assert.strictEqual(calls.length, 2, 'Should first try Dhanbad then fall back to country-wide');
+
+    const feed = discoveryOrchestrator.getFeedForUser('user_orch_1', { provider: 'adzuna' });
+    assert.ok(feed.jobs.some(j => j.provider === 'adzuna' && j.title === 'ML Engineer'));
+  } finally {
+    global.fetch = origFetch;
+    adzunaService.clearCache();
+    if (oldId) process.env.ADZUNA_APP_ID = oldId; else delete process.env.ADZUNA_APP_ID;
+    if (oldKey) process.env.ADZUNA_APP_KEY = oldKey; else delete process.env.ADZUNA_APP_KEY;
+  }
+});
+
 // ─── Test Runner ──────────────────────────────────────────────────────────────
 async function runSuite() {
   console.log(`\n🧪 Running ${tests.length} Job Provider & Orchestrator tests...\n`);

@@ -24,6 +24,10 @@ export default function Discover() {
   const [pendingJobs, setPendingJobs]   = useState([]);
   const [rejectedJobs, setRejectedJobs] = useState([]);
   const [pendingCount, setPendingCount] = useState(0);
+  const [providerCounts, setProviderCounts] = useState({});
+  const [providerFilter, setProviderFilter] = useState('all');
+  const [searchQuery, setSearchQuery]   = useState('');
+  const [searchLocation, setSearchLocation] = useState('');
   const [loadingFeed, setLoadingFeed]   = useState(true);
   const [loadingRej, setLoadingRej]     = useState(false);
   const [saving, setSaving]             = useState(false);
@@ -36,15 +40,18 @@ export default function Discover() {
   const navigate = useNavigate();
 
   // ── Load active feed ─────────────────────────────────────────────────────
-  const loadFeed = useCallback(async () => {
+  const loadFeed = useCallback(async (prov = providerFilter) => {
     setLoadingFeed(true);
     try {
-      const r = await api.get(ENDPOINTS.jobs.discoveredList, { params: { status: 'pending' } });
+      const params = { status: 'pending', limit: 50 };
+      if (prov && prov !== 'all') params.provider = prov;
+      const r = await api.get(ENDPOINTS.jobs.discoveredList, { params });
       setPendingJobs(r.data.jobs || []);
       setPendingCount(r.data.pending_count || 0);
+      setProviderCounts(r.data.provider_counts || {});
     } catch {}
     finally { setLoadingFeed(false); }
-  }, []);
+  }, [providerFilter]);
 
   // ── Load rejected feed ───────────────────────────────────────────────────
   const loadRejected = useCallback(async () => {
@@ -57,7 +64,10 @@ export default function Discover() {
   }, []);
 
   useEffect(() => {
-    loadFeed();
+    loadFeed(providerFilter);
+  }, [providerFilter, loadFeed]);
+
+  useEffect(() => {
     api.get(ENDPOINTS.auth.me).then(r => {
       if (r.data.preferences) {
         const p = r.data.preferences;
@@ -88,14 +98,24 @@ export default function Discover() {
     finally { setSaving(false); }
   };
 
-  const discover = async () => {
+  const discover = async (customQuery, customLocation) => {
     setDiscovering(true); setAiResult(null);
     try {
-      const r = await api.post(ENDPOINTS.jobs.discover);
+      const payload = {};
+      const q = (typeof customQuery === 'string' ? customQuery : searchQuery).trim();
+      const loc = (typeof customLocation === 'string' ? customLocation : searchLocation).trim();
+      if (q) payload.query = q;
+      if (loc) payload.location = loc;
+      const r = await api.post(ENDPOINTS.jobs.discover, payload);
       setAiResult(r.data);
       if (r.data.disclaimer) setDisclaimer(r.data.disclaimer);
-      toast.success(`${r.data.stored_count || 0} new job leads added to your feed.`);
-      await loadFeed();
+      const adzCount = r.data.sources?.adzuna?.count ?? 0;
+      const remCount = r.data.sources?.remotive?.fetched ?? 0;
+      toast.success(
+        `Synced ${r.data.stored_count || 0} jobs (Remotive: ${remCount}, Adzuna: ${adzCount}).`
+      );
+      setProviderFilter('all');
+      await loadFeed('all');
       setTab('feed');
     } catch (err) {
       toast.error(err.message || 'Discovery failed. Upload your resume first.');
@@ -159,7 +179,7 @@ export default function Discover() {
   // ── Tab button ───────────────────────────────────────────────────────────
   const TabBtn = ({ val, label, count }) => (
     <button onClick={() => setTab(val)} style={{
-      padding: '8px 20px', borderRadius: 8, fontFamily: 'var(--font-sans)', fontWeight: 600,
+      padding: '8px 20px', borderRadius: 8, fontFamily: 'var(--font-body)', fontWeight: 600,
       fontSize: 14, cursor: 'pointer', border: 'none', position: 'relative', transition: 'all 0.15s',
       background: tab === val ? 'var(--surface)' : 'transparent',
       color: tab === val ? 'var(--text-primary)' : 'var(--text-secondary)',
@@ -178,9 +198,23 @@ export default function Discover() {
   );
 
   // ── Job card for active feed ─────────────────────────────────────────────
+  const stripTags = (html) => (html || '')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&nbsp;/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
   const JobCard = ({ job }) => {
     const hasApplyUrl = job.apply_url && job.apply_url.startsWith('http');
     const isActioning = !!actioning[job.id];
+    const cleanDesc = stripTags(job.description);
+    const sourceLabel = job.source_attribution || (job.provider === 'adzuna' ? 'Adzuna' : 'Remotive');
+    const isAdzuna = job.provider === 'adzuna';
 
     return (
       <Card style={{ border: '1px solid var(--border)', opacity: isActioning ? 0.6 : 1, transition: 'opacity 0.3s' }}>
@@ -205,19 +239,21 @@ export default function Discover() {
                 {job.reason}
               </p>
             )}
-            {job.description && job.description.length > 50 && (
+            {cleanDesc.length > 20 && (
               <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 8, lineHeight: 1.6 }}>
-                {job.description.length > 220 ? job.description.slice(0, 220) + '…' : job.description}
+                {cleanDesc.length > 220 ? cleanDesc.slice(0, 220) + '…' : cleanDesc}
               </p>
             )}
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-              <Badge color="blue">AI Discovery</Badge>
+              <Badge color={isAdzuna ? 'purple' : 'blue'}>{sourceLabel}</Badge>
+              {job.is_remote && <Badge color="green">Remote</Badge>}
+              {job.salary_raw && <Badge color="gray">{job.salary_raw}</Badge>}
               <Badge color="yellow"><Clock size={10} style={{ display: 'inline', marginRight: 3 }} />Pending</Badge>
               {hasApplyUrl
                 ? <Badge color="green">✓ Apply Link Available</Badge>
                 : <Badge color="gray">No direct apply link</Badge>}
               <span style={{ fontSize: 11, color: 'var(--text-tertiary)', fontFamily: 'var(--font-mono)' }}>
-                {new Date(job.discovered_at).toLocaleDateString()}
+                {new Date(job.publication_date || job.discovered_at).toLocaleDateString()}
               </span>
             </div>
           </div>
@@ -254,11 +290,11 @@ export default function Discover() {
           </div>
         </div>
 
-        {/* Source disclaimer */}
+        {/* Source attribution */}
         <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 6 }}>
           <AlertCircle size={11} color="var(--text-tertiary)" />
           <span style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>
-            AI-suggested lead — not a confirmed live listing.
+            Live listing via {sourceLabel}{job.description_is_snippet ? ' (preview snippet — open source link for full JD)' : ''}.
             {hasApplyUrl && (
               <a href={job.apply_url} target="_blank" rel="noreferrer"
                 style={{ color: 'var(--accent)', marginLeft: 6, textDecoration: 'none' }}>
@@ -274,11 +310,39 @@ export default function Discover() {
   return (
     <div>
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 20 }}>
-        <SectionTitle sub="AI-powered job discovery — leads stored in your feed for review and analysis.">
+        <SectionTitle sub="Live job discovery across Remotive and Adzuna — synced to your feed for analysis and applying.">
           Job Discovery
         </SectionTitle>
-        <Btn variant="ghost" size="sm" onClick={loadFeed}><RefreshCw size={14} /></Btn>
+        <Btn variant="ghost" size="sm" onClick={() => loadFeed(providerFilter)}><RefreshCw size={14} /></Btn>
       </div>
+
+      {/* Live Search Bar */}
+      <Card style={{ marginBottom: 20, padding: 16 }}>
+        <form
+          onSubmit={(e) => { e.preventDefault(); discover(searchQuery, searchLocation); }}
+          style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'flex-end' }}
+        >
+          <div style={{ flex: '2 1 220px' }}>
+            <Input
+              label="Role / Keywords"
+              placeholder="e.g. Full Stack Developer, React, ML Engineer"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
+          <div style={{ flex: '1 1 160px' }}>
+            <Input
+              label="Location (optional)"
+              placeholder="e.g. Bangalore, Delhi, or leave blank"
+              value={searchLocation}
+              onChange={(e) => setSearchLocation(e.target.value)}
+            />
+          </div>
+          <Btn type="submit" loading={discovering} size="md">
+            <Search size={15} /> {discovering ? 'Searching…' : 'Search Jobs'}
+          </Btn>
+        </form>
+      </Card>
 
       {/* Tabs */}
       <div style={{
@@ -293,40 +357,70 @@ export default function Discover() {
 
       {/* ── FEED TAB ───────────────────────────────────────────────────── */}
       {tab === 'feed' && (
-        loadingFeed ? <Loader text="Loading feed…" /> :
-        pendingJobs.length === 0 ? (
-          <Empty icon={Bell} title="No pending jobs"
-            sub="Run AI Discovery to populate your feed with personalised recommendations."
-            action={
-              <Btn onClick={discover} loading={discovering}>
-                <Compass size={15} /> {discovering ? 'Discovering…' : 'Run Discovery'}
-              </Btn>
-            } />
-        ) : (
-          <div>
-            {disclaimer && (
-              <Alert type="warning" style={{ marginBottom: 16 }}>{disclaimer}</Alert>
-            )}
-
-            {/* Legend */}
-            <Card style={{ marginBottom: 16, background: 'var(--accent-subtle)', border: '1px solid rgba(37,99,235,0.2)' }}>
-              <p style={{ fontSize: 13, color: 'var(--text-secondary)', margin: 0, lineHeight: 1.7 }}>
-                <strong style={{ color: 'var(--text-primary)' }}>How to use your feed:</strong><br />
-                • <strong style={{ color: 'var(--accent)' }}>Analyze</strong> → Opens Job Matcher to compare the job against your resume, see match score, and tailor your resume.<br />
-                • <strong style={{ color: '#15803d' }}>Apply / Find Job</strong> → Opens the external application page directly in a new tab.<br />
-                • <strong style={{ color: '#b91c1c' }}>Reject</strong> → Removes from feed and prevents this job from reappearing. Viewable under "Rejected Jobs".<br />
-                • Match score shown is an <em>AI estimate</em> — run <strong>Analyze</strong> for a precise resume-based score.
-              </p>
-            </Card>
-
-            <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 16 }}>
-              {pendingJobs.length} job{pendingJobs.length !== 1 ? 's' : ''} waiting — analyze or apply to each one.
-            </p>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              {pendingJobs.map(job => <JobCard key={job.id} job={job} />)}
-            </div>
+        <div>
+          {/* Provider Filter Pills */}
+          <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap', alignItems: 'center' }}>
+            {[
+              { id: 'all',      label: `All Sources (${pendingCount})` },
+              { id: 'remotive', label: `Remotive (${providerCounts.remotive || 0})` },
+              { id: 'adzuna',   label: `Adzuna (${providerCounts.adzuna || 0})` },
+            ].map(p => (
+              <button
+                key={p.id}
+                onClick={() => setProviderFilter(p.id)}
+                style={{
+                  padding: '6px 14px',
+                  borderRadius: 20,
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  fontFamily: 'var(--font-body)',
+                  border: '1px solid var(--border)',
+                  background: providerFilter === p.id ? 'var(--accent)' : 'var(--surface)',
+                  color: providerFilter === p.id ? '#fff' : 'var(--text-secondary)',
+                  transition: 'all 0.15s',
+                }}
+              >
+                {p.label}
+              </button>
+            ))}
           </div>
-        )
+
+          {loadingFeed ? <Loader text="Loading feed…" /> :
+          pendingJobs.length === 0 ? (
+            <Empty icon={Bell} title="No pending jobs"
+              sub="Search above or run Discovery to populate your feed from Remotive and Adzuna."
+              action={
+                <Btn onClick={() => discover()} loading={discovering}>
+                  <Compass size={15} /> {discovering ? 'Discovering…' : 'Run Discovery'}
+                </Btn>
+              } />
+          ) : (
+            <div>
+              {disclaimer && (
+                <Alert type="warning" style={{ marginBottom: 16 }}>{disclaimer}</Alert>
+              )}
+
+              {/* Legend */}
+              <Card style={{ marginBottom: 16, background: 'var(--accent-light)', border: '1px solid rgba(37,99,235,0.2)' }}>
+                <p style={{ fontSize: 13, color: 'var(--text-secondary)', margin: 0, lineHeight: 1.7 }}>
+                  <strong style={{ color: 'var(--text-primary)' }}>How to use your feed:</strong><br />
+                  • <strong style={{ color: 'var(--accent)' }}>Analyze</strong> → Opens Job Matcher to compare the job against your resume, see match score, and tailor your resume.<br />
+                  • <strong style={{ color: '#15803d' }}>Apply / Find Job</strong> → Opens the external application page directly in a new tab.<br />
+                  • <strong style={{ color: '#b91c1c' }}>Reject</strong> → Removes from feed and prevents this job from reappearing. Viewable under "Rejected Jobs".<br />
+                  • Listings are fetched live from <strong>Remotive</strong> (remote jobs) and <strong>Adzuna</strong> (regional &amp; local jobs).
+                </p>
+              </Card>
+
+              <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 16 }}>
+                Showing {pendingJobs.length} job{pendingJobs.length !== 1 ? 's' : ''} — analyze or apply to each one.
+              </p>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                {pendingJobs.map(job => <JobCard key={job.id} job={job} />)}
+              </div>
+            </div>
+          )}
+        </div>
       )}
 
       {/* ── DISCOVER TAB ─────────────────────────────────────────────── */}
@@ -335,12 +429,12 @@ export default function Discover() {
           <Card style={{ marginBottom: 24 }}>
             <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
               <div style={{ flex: 1, minWidth: 200 }}>
-                <p style={{ fontSize: 14, color: 'var(--text-primary)', marginBottom: 4, fontWeight: 600 }}>AI Job Discovery</p>
+                <p style={{ fontSize: 14, color: 'var(--text-primary)', marginBottom: 4, fontWeight: 600 }}>Live Job Discovery (Remotive &amp; Adzuna)</p>
                 <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-                  AI reads your resume and generates relevant role suggestions. Results go into your feed for review.
+                  Fetches matching remote jobs from Remotive and regional listings from Adzuna using your preferences and profile.
                 </p>
               </div>
-              <Btn onClick={discover} loading={discovering} size="lg">
+              <Btn onClick={() => discover()} loading={discovering} size="lg">
                 <Compass size={16} /> {discovering ? 'Discovering…' : 'Discover Jobs Now'}
               </Btn>
             </div>

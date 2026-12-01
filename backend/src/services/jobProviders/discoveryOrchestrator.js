@@ -22,6 +22,85 @@ const { generateCrossProviderDedupKey } = require('./jobNormalizer');
 
 const DEFAULT_ADZUNA_DAILY_LIMIT = parseInt(process.env.ADZUNA_DAILY_QUOTA_LIMIT, 10) || 250;
 const CACHE_TTL_HOURS = 6;
+const NON_GEOGRAPHIC_LOCATIONS = new Set([
+  'remote', 'worldwide', 'anywhere', 'global', 'any', 'work from home', 'wfh',
+]);
+
+function parsePreferenceList(value) {
+  if (!value) return [];
+  if (Array.isArray(value)) {
+    return value.map(v => String(v || '').trim()).filter(Boolean);
+  }
+  const str = String(value).trim();
+  if (!str) return [];
+  if (str.startsWith('[')) {
+    try {
+      const parsed = JSON.parse(str);
+      if (Array.isArray(parsed)) {
+        return parsed.map(v => String(v || '').trim()).filter(Boolean);
+      }
+    } catch (_) {}
+  }
+  return str.split(',').map(s => s.trim()).filter(Boolean);
+}
+
+function isNonGeographicLocation(loc) {
+  if (!loc || typeof loc !== 'string') return true;
+  return NON_GEOGRAPHIC_LOCATIONS.has(loc.trim().toLowerCase());
+}
+
+function sanitizeKeywordQuery(raw) {
+  if (!raw || typeof raw !== 'string') return '';
+  const firstClause = raw.split(/[,.;\n]/)[0].trim();
+  if (!firstClause || firstClause.length > 50) return '';
+  const words = firstClause.split(/\s+/).filter(Boolean);
+  if (words.length > 5) return words.slice(0, 4).join(' ');
+  return firstClause;
+}
+
+/**
+ * Extracts clean Adzuna/discovery search criteria from overrides, user preferences, and user profile.
+ * Avoids passing job_types ("Internship") as role keywords or "Remote" as Adzuna's geographic `where`.
+ */
+function extractDiscoveryCriteria(prefs, profile, overrides = {}) {
+  const overrideQuery = typeof overrides.query === 'string' ? overrides.query.trim()
+    : (typeof overrides.keywords === 'string' ? overrides.keywords.trim() : '');
+
+  const prefRoles = parsePreferenceList(prefs?.preferred_roles);
+  const profileRoles = parsePreferenceList(profile?.preferred_roles);
+  const prefSkills = parsePreferenceList(prefs?.skills);
+  const profileInterests = parsePreferenceList(profile?.areas_of_interest);
+
+  let keywords = sanitizeKeywordQuery(overrideQuery)
+    || sanitizeKeywordQuery(prefRoles[0])
+    || sanitizeKeywordQuery(profileRoles[0])
+    || (prefSkills.length > 0 ? sanitizeKeywordQuery(prefSkills.slice(0, 2).join(' ')) : '')
+    || sanitizeKeywordQuery(profileInterests[0])
+    || 'software developer';
+
+  if (!keywords) keywords = 'software developer';
+
+  let location = '';
+  const overrideLoc = typeof overrides.location === 'string' ? overrides.location.trim() : '';
+  const prefLocs = parsePreferenceList(prefs?.preferred_locations);
+  if (overrideLoc) {
+    location = isNonGeographicLocation(overrideLoc) ? '' : overrideLoc;
+  } else if (prefLocs.length > 0) {
+    location = prefLocs.find(l => !isNonGeographicLocation(l)) || '';
+  } else {
+    const profileLocs = [
+      ...parsePreferenceList(profile?.preferred_locations),
+      ...(profile?.city ? [String(profile.city).trim()] : []),
+    ];
+    location = profileLocs.find(l => !isNonGeographicLocation(l)) || '';
+  }
+
+  let country = overrides.country
+    ? adzunaService.normalizeCountryCode(overrides.country)
+    : adzunaService.normalizeCountryCode(profile?.country || 'us');
+
+  return { keywords, location, country };
+}
 
 /**
  * Syncs listings from Remotive API into the job_listings table.
@@ -205,91 +284,148 @@ async function searchAdzunaOnDemand(options = {}) {
 
   // 2. Normalize and hash query for cache lookup
   const normCountry = adzunaService.normalizeCountryCode(country);
-  const normWhat = (what || '').trim().toLowerCase();
-  const normWhere = (where || '').trim().toLowerCase();
-  const queryStr = `${normCountry}:${normWhat}:${normWhere}:${results_per_page}`;
-  const queryHash = crypto.createHash('sha256').update(queryStr).digest('hex');
+  const normWhat = (what || '').trim().toLowerCase() || 'software developer';
+  const normWhere = isNonGeographicLocation(where) ? '' : (where || '').trim().toLowerCase();
 
-  // Check query cache
-  const cached = db.prepare(`
-    SELECT * FROM provider_query_cache
-    WHERE provider = 'adzuna' AND query_hash = ? AND expires_at > CURRENT_TIMESTAMP
-    LIMIT 1
-  `).get(queryHash);
+  const buildQueryHash = (c, w, wh, rpp) =>
+    crypto.createHash('sha256').update(`${c}:${w}:${wh}:${rpp}`).digest('hex');
 
-  if (cached) {
+  const getCachedQuery = (qHash) => {
+    const row = db.prepare(`
+      SELECT * FROM provider_query_cache
+      WHERE provider = 'adzuna' AND query_hash = ? AND expires_at > CURRENT_TIMESTAMP
+      LIMIT 1
+    `).get(qHash);
+    if (!row) return null;
     try {
-      const jobIds = JSON.parse(cached.job_ids);
+      const jobIds = JSON.parse(row.job_ids);
       if (Array.isArray(jobIds) && jobIds.length > 0) {
         const placeholders = jobIds.map(() => '?').join(',');
         const cachedJobs = db.prepare(`
           SELECT * FROM job_listings WHERE id IN (${placeholders})
         `).all(...jobIds);
-        logger.info(`[DiscoveryOrchestrator] Adzuna query cache hit for "${normWhat}" (${cachedJobs.length} jobs)`);
-        return {
-          configured: true,
-          ok: true,
-          cached: true,
-          status: 'success (cached)',
-          count: cachedJobs.length,
-          jobs: cachedJobs,
-        };
+        if (cachedJobs.length > 0) return cachedJobs;
       }
     } catch (_) {}
-  }
+    return null;
+  };
 
-  // 3. Quota check & atomic increment
-  const today = new Date().toISOString().split('T')[0];
-  const quotaRow = db.prepare(`
-    SELECT call_count, daily_limit FROM provider_daily_quotas
-    WHERE provider = 'adzuna' AND quota_date = ?
-  `).get(today);
-
-  const currentCount = quotaRow ? quotaRow.call_count : 0;
-  const limit = quotaRow ? quotaRow.daily_limit : DEFAULT_ADZUNA_DAILY_LIMIT;
-
-  if (currentCount >= limit) {
-    logger.warn(`[DiscoveryOrchestrator] Adzuna daily quota exceeded: ${currentCount}/${limit} on ${today}`);
+  const primaryHash = buildQueryHash(normCountry, normWhat, normWhere, results_per_page);
+  const primaryCached = getCachedQuery(primaryHash);
+  if (primaryCached) {
+    logger.info(`[DiscoveryOrchestrator] Adzuna query cache hit for "${normWhat}" (${primaryCached.length} jobs)`);
     return {
       configured: true,
-      ok: false,
-      cached: false,
-      status: 'Adzuna daily quota exceeded',
-      count: 0,
-      jobs: [],
+      ok: true,
+      cached: true,
+      status: 'success (cached)',
+      count: primaryCached.length,
+      jobs: primaryCached,
     };
   }
 
-  // Atomic check-and-increment
-  db.prepare(`
-    INSERT INTO provider_daily_quotas (provider, quota_date, call_count, daily_limit, last_call_at)
-    VALUES ('adzuna', ?, 1, ?, CURRENT_TIMESTAMP)
-    ON CONFLICT(provider, quota_date) DO UPDATE SET
-      call_count = call_count + 1,
-      last_call_at = CURRENT_TIMESTAMP
-  `).run(today, limit);
+  // 3. Quota helper & atomic increment
+  const today = new Date().toISOString().split('T')[0];
+  const tryConsumeQuota = () => {
+    const quotaRow = db.prepare(`
+      SELECT call_count, daily_limit FROM provider_daily_quotas
+      WHERE provider = 'adzuna' AND quota_date = ?
+    `).get(today);
+    const currentCount = quotaRow ? quotaRow.call_count : 0;
+    const limit = quotaRow ? quotaRow.daily_limit : DEFAULT_ADZUNA_DAILY_LIMIT;
+    if (currentCount >= limit) {
+      return { allowed: false, currentCount, limit };
+    }
+    db.prepare(`
+      INSERT INTO provider_daily_quotas (provider, quota_date, call_count, daily_limit, last_call_at)
+      VALUES ('adzuna', ?, 1, ?, CURRENT_TIMESTAMP)
+      ON CONFLICT(provider, quota_date) DO UPDATE SET
+        call_count = call_count + 1,
+        last_call_at = CURRENT_TIMESTAMP
+    `).run(today, limit);
+    return { allowed: true, currentCount: currentCount + 1, limit };
+  };
 
-  // 4. Perform live search
-  const result = await adzunaService.searchJobs({
-    what: normWhat,
-    where: normWhere,
-    country: normCountry,
-    results_per_page,
-  });
+  // Build progressive query attempts: exact -> country-wide (drop `where`) -> broader role
+  const attempts = [{ what: normWhat, where: normWhere }];
+  if (normWhere) {
+    attempts.push({ what: normWhat, where: '' });
+  }
+  if (normWhat !== 'software developer') {
+    attempts.push({ what: 'software developer', where: '' });
+  }
 
-  if (!result.ok) {
+  let result = null;
+  let effectiveAttempt = attempts[0];
+  let cachedFallbackJobs = null;
+
+  for (const attempt of attempts) {
+    effectiveAttempt = attempt;
+    const attemptHash = buildQueryHash(normCountry, attempt.what, attempt.where, results_per_page);
+    if (attemptHash !== primaryHash) {
+      const hit = getCachedQuery(attemptHash);
+      if (hit) {
+        logger.info(`[DiscoveryOrchestrator] Adzuna fallback cache hit for "${attempt.what}" (${hit.length} jobs)`);
+        cachedFallbackJobs = hit;
+        break;
+      }
+    }
+
+    const quota = tryConsumeQuota();
+    if (!quota.allowed) {
+      logger.warn(`[DiscoveryOrchestrator] Adzuna daily quota exceeded: ${quota.currentCount}/${quota.limit} on ${today}`);
+      if (!result) {
+        return {
+          configured: true,
+          ok: false,
+          cached: false,
+          status: 'Adzuna daily quota exceeded',
+          count: 0,
+          jobs: [],
+        };
+      }
+      break;
+    }
+
+    result = await adzunaService.searchJobs({
+      what: attempt.what,
+      where: attempt.where,
+      country: normCountry,
+      results_per_page,
+    });
+
+    if (!result.ok) {
+      return {
+        configured: true,
+        ok: false,
+        cached: false,
+        status: result.status,
+        error: result.error,
+        count: 0,
+        jobs: [],
+      };
+    }
+
+    if (Array.isArray(result.jobs) && result.jobs.length > 0) {
+      break;
+    }
+
+    logger.info(`[DiscoveryOrchestrator] Adzuna returned 0 results for what="${attempt.what}" where="${attempt.where}" country="${normCountry}"; trying broader fallback`);
+  }
+
+  if (cachedFallbackJobs) {
     return {
       configured: true,
-      ok: false,
-      cached: false,
-      status: result.status,
-      count: 0,
-      jobs: [],
+      ok: true,
+      cached: true,
+      status: 'success (cached fallback)',
+      count: cachedFallbackJobs.length,
+      jobs: cachedFallbackJobs,
     };
   }
 
   // 5. Insert new listings into job_listings
-  const rawJobs = Array.isArray(result.jobs) ? result.jobs : [];
+  const rawJobs = Array.isArray(result?.jobs) ? result.jobs : [];
   const storedJobIds = [];
 
   const findExisting = db.prepare(`
@@ -297,6 +433,13 @@ async function searchAdzunaOnDemand(options = {}) {
     WHERE (provider = 'adzuna' AND provider_job_id = ?)
        OR (cross_provider_dedup_key IS NOT NULL AND cross_provider_dedup_key = ?)
     LIMIT 1
+  `);
+
+  const updateExisting = db.prepare(`
+    UPDATE job_listings
+    SET last_seen_at = CURRENT_TIMESTAMP,
+        last_sync_at = CURRENT_TIMESTAMP
+    WHERE id = ?
   `);
 
   const insertListing = db.prepare(`
@@ -325,6 +468,7 @@ async function searchAdzunaOnDemand(options = {}) {
 
       const existing = findExisting.get(job.provider_job_id, job.cross_provider_dedup_key);
       if (existing) {
+        updateExisting.run(existing.id);
         storedJobIds.push(existing.id);
       } else {
         const newId = uuidv4();
@@ -361,23 +505,37 @@ async function searchAdzunaOnDemand(options = {}) {
 
   tx();
 
-  // 6. Record query cache
-  const expiresAt = new Date(Date.now() + CACHE_TTL_HOURS * 3600 * 1000).toISOString();
-  db.prepare(`
-    INSERT INTO provider_query_cache (id, provider, query_hash, query_params, result_count, job_ids, expires_at)
-    VALUES (?, 'adzuna', ?, ?, ?, ?, ?)
-    ON CONFLICT(query_hash) DO UPDATE SET
-      result_count = excluded.result_count,
-      job_ids      = excluded.job_ids,
-      expires_at   = excluded.expires_at
-  `).run(
-    uuidv4(),
-    queryHash,
-    JSON.stringify({ what: normWhat, where: normWhere, country: normCountry }),
-    storedJobIds.length,
-    JSON.stringify(storedJobIds),
-    expiresAt
-  );
+  // 6. Record query cache ONLY when results exist (prevents poisoning cache with empty results)
+  if (storedJobIds.length > 0) {
+    const expiresAt = new Date(Date.now() + CACHE_TTL_HOURS * 3600 * 1000).toISOString();
+    const effectiveHash = buildQueryHash(normCountry, effectiveAttempt.what, effectiveAttempt.where, results_per_page);
+    const upsertCache = db.prepare(`
+      INSERT INTO provider_query_cache (id, provider, query_hash, query_params, result_count, job_ids, expires_at)
+      VALUES (?, 'adzuna', ?, ?, ?, ?, ?)
+      ON CONFLICT(query_hash) DO UPDATE SET
+        result_count = excluded.result_count,
+        job_ids      = excluded.job_ids,
+        expires_at   = excluded.expires_at
+    `);
+    upsertCache.run(
+      uuidv4(),
+      primaryHash,
+      JSON.stringify({ what: normWhat, where: normWhere, country: normCountry, resolved_what: effectiveAttempt.what, resolved_where: effectiveAttempt.where }),
+      storedJobIds.length,
+      JSON.stringify(storedJobIds),
+      expiresAt
+    );
+    if (effectiveHash !== primaryHash) {
+      upsertCache.run(
+        uuidv4(),
+        effectiveHash,
+        JSON.stringify({ what: effectiveAttempt.what, where: effectiveAttempt.where, country: normCountry }),
+        storedJobIds.length,
+        JSON.stringify(storedJobIds),
+        expiresAt
+      );
+    }
+  }
 
   return {
     configured: true,
@@ -386,6 +544,7 @@ async function searchAdzunaOnDemand(options = {}) {
     status: 'success',
     count: storedJobIds.length,
     jobs: rawJobs,
+    query_used: { ...effectiveAttempt, country: normCountry },
   };
 }
 
@@ -409,6 +568,7 @@ function getFeedForUser(userId, options = {}) {
     page = 1,
     limit = 25,
     search = '',
+    provider = '',
   } = options;
 
   const offset = (Math.max(1, parseInt(page, 10)) - 1) * Math.max(1, parseInt(limit, 10));
@@ -417,7 +577,7 @@ function getFeedForUser(userId, options = {}) {
     "jl.status = 'active'",
     "jl.provider != 'ai_legacy'" // Never surface legacy AI rows in real feed
   ];
-  const params = [userId, userId];
+  const filterParams = [];
 
   if (status === 'pending') {
     whereClauses.push('(uji.is_rejected IS NULL OR uji.is_rejected = 0)');
@@ -427,10 +587,15 @@ function getFeedForUser(userId, options = {}) {
     whereClauses.push('uji.is_saved = 1 AND (uji.is_rejected IS NULL OR uji.is_rejected = 0)');
   }
 
+  if (provider && provider !== 'all') {
+    whereClauses.push('jl.provider = ?');
+    filterParams.push(provider.trim().toLowerCase());
+  }
+
   if (search && search.trim()) {
-    whereClauses.push('(jl.title LIKE ? OR jl.company LIKE ? OR jl.description LIKE ?)');
+    whereClauses.push('(jl.title LIKE ? OR jl.company LIKE ? OR jl.description LIKE ? OR jl.location LIKE ?)');
     const term = `%${search.trim()}%`;
-    params.push(term, term, term);
+    filterParams.push(term, term, term, term);
   }
 
   const whereSql = whereClauses.join(' AND ');
@@ -475,16 +640,19 @@ function getFeedForUser(userId, options = {}) {
     FROM job_listings jl
     LEFT JOIN user_job_interactions uji ON uji.job_listing_id = jl.id AND uji.user_id = ?
     WHERE ${whereSql}
-    ORDER BY jl.publication_date DESC, jl.first_seen_at DESC
+    ORDER BY
+      ROW_NUMBER() OVER (PARTITION BY jl.provider ORDER BY jl.publication_date DESC, jl.first_seen_at DESC) ASC,
+      jl.publication_date DESC,
+      jl.first_seen_at DESC
     LIMIT ? OFFSET ?
   `;
 
   // First two params are for the subquery & LEFT JOIN
-  const allParams = [userId, userId, ...params.slice(2), parseInt(limit, 10), offset];
+  const allParams = [userId, userId, ...filterParams, parseInt(limit, 10), offset];
   const rows = db.prepare(querySql).all(...allParams);
 
   // Count total for this filter
-  const countParams = [userId, ...params.slice(2)];
+  const countParams = [userId, ...filterParams];
   const totalCountSql = `
     SELECT COUNT(*) as count
     FROM job_listings jl
@@ -503,6 +671,20 @@ function getFeedForUser(userId, options = {}) {
       AND (uji.is_rejected IS NULL OR uji.is_rejected = 0)
   `).get(userId).count;
 
+  const providerCountsRows = db.prepare(`
+    SELECT jl.provider, COUNT(*) as count
+    FROM job_listings jl
+    LEFT JOIN user_job_interactions uji ON uji.job_listing_id = jl.id AND uji.user_id = ?
+    WHERE jl.status = 'active'
+      AND jl.provider != 'ai_legacy'
+      AND (uji.is_rejected IS NULL OR uji.is_rejected = 0)
+    GROUP BY jl.provider
+  `).all(userId);
+  const provider_counts = providerCountsRows.reduce((acc, row) => {
+    acc[row.provider] = row.count;
+    return acc;
+  }, {});
+
   // Format objects for frontend Discover.jsx backwards compatibility
   const formattedJobs = rows.map(r => ({
     id: r.id,
@@ -516,12 +698,14 @@ function getFeedForUser(userId, options = {}) {
     source_attribution: r.source_attribution || 'JobAI',
     provider: r.provider,
     is_remote: Boolean(r.is_remote),
+    work_arrangement: r.work_arrangement,
     employment_type: r.employment_type,
     category: r.category,
     salary_raw: r.salary_raw,
     salary_min: r.salary_min,
     salary_max: r.salary_max,
     salary_currency: r.salary_currency,
+    publication_date: r.publication_date,
     is_saved: Boolean(r.is_saved),
     is_rejected: Boolean(r.is_rejected),
     is_applied: Boolean(r.is_applied),
@@ -534,6 +718,7 @@ function getFeedForUser(userId, options = {}) {
     jobs: formattedJobs,
     total,
     pending_count: pendingCount,
+    provider_counts,
   };
 }
 
@@ -702,53 +887,52 @@ function actionFeedJob(userId, listingId, action, customParams = {}) {
  * @param {string} userId
  * @returns {Promise<{ stored_count: number, message: string }>}
  */
-async function runDiscoveryOrchestrator(userId) {
+async function runDiscoveryOrchestrator(userId, options = {}) {
   const db = getDb();
 
-  // 1. Sync Remotive remote jobs (cached in-memory for 6h to respect API guidelines)
+  // 1. Query user preferences and profile for targeted search
+  const prefs = db.prepare('SELECT * FROM user_preferences WHERE user_id = ?').get(userId);
+  const profile = db.prepare('SELECT * FROM user_profiles WHERE user_id = ?').get(userId);
+  const { keywords, location, country } = extractDiscoveryCriteria(prefs, profile, options);
+
+  // 2. Sync Remotive remote jobs (cached in-memory for 6h to respect API guidelines)
+  let remotiveSummary = { ok: false, fetched: 0, inserted: 0 };
   try {
-    await syncRemotiveJobs({ category: 'software-dev', limit: 50 });
+    const explicitSearch = typeof options.query === 'string' ? options.query.trim() : '';
+    remotiveSummary = await syncRemotiveJobs({
+      category: 'software-dev',
+      search: explicitSearch,
+      limit: 50,
+    });
+    if (explicitSearch && remotiveSummary.fetched === 0) {
+      remotiveSummary = await syncRemotiveJobs({ category: 'software-dev', limit: 50 });
+    }
   } catch (err) {
     logger.warn(`[DiscoveryOrchestrator] Remotive sync warning: ${err.message}`);
   }
 
-  // 2. Query user preferences and profile for targeted search
-  const prefs = db.prepare('SELECT * FROM user_preferences WHERE user_id = ?').get(userId);
-  const profile = db.prepare('SELECT * FROM user_profiles WHERE user_id = ?').get(userId);
-
-  let keywords = '';
-  if (prefs?.job_types) keywords = prefs.job_types.split(',')[0].trim();
-  if (!keywords && prefs?.preferred_roles) keywords = prefs.preferred_roles.split(',')[0].trim();
-  if (!keywords && profile?.areas_of_interest) keywords = profile.areas_of_interest.trim();
-  if (!keywords && profile?.career_objective) keywords = profile.career_objective.trim();
-  if (!keywords) keywords = 'software developer';
-
-  let location = prefs?.preferred_locations ? prefs.preferred_locations.split(',')[0].trim() : (profile?.city || '');
-  let country = 'us';
-  const userCountry = (profile?.country || '').trim().toLowerCase();
-  if (userCountry.includes('india') || userCountry === 'in') {
-    country = 'in';
-  } else if (userCountry.includes('united kingdom') || userCountry.includes('uk') || userCountry === 'gb') {
-    country = 'gb';
-  } else if (userCountry.includes('canada') || userCountry === 'ca') {
-    country = 'ca';
-  } else if (userCountry.includes('australia') || userCountry === 'au') {
-    country = 'au';
-  } else if (userCountry.includes('germany') || userCountry === 'de') {
-    country = 'de';
-  }
-
-  if (adzunaService.isConfigured()) {
+  // 3. Execute Adzuna on-demand search (with automatic fallback if narrow query returns 0)
+  let adzunaSummary = { configured: adzunaService.isConfigured(), ok: false, count: 0, status: 'skipped' };
+  if (adzunaSummary.configured) {
     try {
-      await searchAdzunaOnDemand({
+      const adzRes = await searchAdzunaOnDemand({
         userId,
         what: keywords,
         where: location,
         country,
         results_per_page: 20,
       });
+      adzunaSummary = {
+        configured: adzRes.configured,
+        ok: adzRes.ok,
+        count: adzRes.count,
+        cached: adzRes.cached,
+        status: adzRes.status,
+        query_used: adzRes.query_used || { what: keywords, where: location, country },
+      };
     } catch (err) {
       logger.warn(`[DiscoveryOrchestrator] Adzuna on-demand search warning: ${err.message}`);
+      adzunaSummary.status = err.message;
     }
   }
 
@@ -758,12 +942,21 @@ async function runDiscoveryOrchestrator(userId) {
     `${keywords} engineer`,
   ].filter(Boolean);
 
-  const feed = getFeedForUser(userId, { status: 'pending', limit: 25 });
+  const feed = getFeedForUser(userId, {
+    status: 'pending',
+    limit: 50,
+    search: typeof options.query === 'string' && options.query.trim() ? options.query.trim() : '',
+  });
   return {
     stored_count: feed.jobs.length,
     discovered: feed.jobs,
     search_queries: searchQueries,
-    tips: `Found ${feed.jobs.length} verified listings matching your skill set. Analyze them against your resume or apply directly.`,
+    sources: {
+      remotive: remotiveSummary,
+      adzuna: adzunaSummary,
+    },
+    provider_counts: feed.provider_counts,
+    tips: `Found ${feed.jobs.length} verified listings across Remotive and Adzuna. Analyze them against your resume or apply directly.`,
     message: `${feed.jobs.length} verified job opportunities ready in your feed.`,
   };
 }
@@ -774,4 +967,5 @@ module.exports = {
   getFeedForUser,
   actionFeedJob,
   runDiscoveryOrchestrator,
+  extractDiscoveryCriteria,
 };

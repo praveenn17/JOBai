@@ -337,7 +337,12 @@ router.post('/discover', authMiddleware, async (req, res) => {
       return res.status(400).json({ error: 'Please upload your resume or complete your profile first.' });
     }
 
-    const result = await runDiscoveryOrchestrator(req.user.id);
+    const { query, keywords, location, country } = req.body || {};
+    const result = await runDiscoveryOrchestrator(req.user.id, {
+      query: query || keywords || '',
+      location: location || '',
+      country: country || '',
+    });
 
     db.prepare('INSERT INTO logs (id, user_id, type, action, details, status) VALUES (?, ?, ?, ?, ?, ?)')
       .run(uuidv4(), req.user.id, 'job_discovery', 'discover_jobs',
@@ -347,6 +352,8 @@ router.post('/discover', authMiddleware, async (req, res) => {
       stored_count: result.stored_count,
       discovered: result.discovered,
       search_queries: result.search_queries,
+      sources: result.sources,
+      provider_counts: result.provider_counts,
       tips: result.tips,
       message: result.message,
     });
@@ -359,12 +366,14 @@ router.post('/discover', authMiddleware, async (req, res) => {
 // GET /api/jobs/discovered - get discovered job cards by status
 router.get('/discovered', authMiddleware, (req, res) => {
   try {
-    const { status = 'pending', page = 1, limit = 25, search = '' } = req.query;
-    const feed = getFeedForUser(req.user.id, { status, page, limit, search });
+    const { status = 'pending', page = 1, limit = 25, search = '', provider = '' } = req.query;
+    const feed = getFeedForUser(req.user.id, { status, page, limit, search, provider });
+    res.set('Cache-Control', 'no-store');
     res.json({
       jobs: feed.jobs,
       pending_count: feed.pending_count,
       total: feed.total,
+      provider_counts: feed.provider_counts,
     });
   } catch (err) {
     logger.error('Get discovered jobs error', { error: err.message });
