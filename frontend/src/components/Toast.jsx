@@ -27,10 +27,10 @@ export function ToastProvider({ children }) {
   };
 
   const palette = {
-    success: { bg: 'var(--green-bg)',   border: 'var(--green-border)',  bar: 'var(--green)',  icon: '✓', iconBg: '#16a34a' },
-    error  : { bg: 'var(--red-bg)',     border: 'var(--red-border)',    bar: 'var(--red)',    icon: '✕', iconBg: '#dc2626' },
-    info   : { bg: 'var(--accent-light)',border:'var(--accent-mid)',    bar: 'var(--accent)', icon: 'i', iconBg: '#2563eb' },
-    warning: { bg: 'var(--yellow-bg)',  border: 'var(--yellow-border)', bar: 'var(--yellow)', icon: '!', iconBg: '#d97706' },
+    success: { bg: 'var(--green-bg)',  border: 'var(--green-border)',  bar: 'var(--green)',  icon: '✓', iconBg: '#1E6B2E' },
+    error  : { bg: 'var(--red-bg)',    border: 'var(--red-border)',    bar: 'var(--red)',    icon: '✕', iconBg: '#A3281A' },
+    info   : { bg: 'var(--info-bg)',   border: 'var(--info-border)',   bar: 'var(--info)',   icon: 'i', iconBg: '#F2630F' },
+    warning: { bg: 'var(--yellow-bg)', border: 'var(--yellow-border)', bar: 'var(--yellow)', icon: '!', iconBg: '#8A5A00' },
   };
 
   return (

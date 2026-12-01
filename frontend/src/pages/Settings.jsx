@@ -137,7 +137,7 @@ export default function Settings() {
       {/* ── Profile ─────────────────────────────────────────────────────── */}
       <Card style={{ marginBottom: 20 }}>
         {sectionTitle(User, 'Profile Information')}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 14 }}>
+        <div className="resp-grid-2" style={{ marginBottom: 14 }}>
           <Input label="Full Name"  value={profile.name}     onChange={setP('name')}     required />
           <Input label="Phone"      value={profile.phone}    onChange={setP('phone')}    placeholder="+91 9876543210" />
           <Input label="Location"   value={profile.location} onChange={setP('location')} placeholder="Kota, Rajasthan" style={{ gridColumn: '1/-1' }} />
@@ -153,7 +153,7 @@ export default function Settings() {
       {/* ── Job Preferences ─────────────────────────────────────────────── */}
       <Card style={{ marginBottom: 20 }}>
         {sectionTitle(Bell, 'Job Preferences')}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 14 }}>
+        <div className="resp-grid-2" style={{ marginBottom: 14 }}>
           <Input label="Preferred Roles"      value={prefs.preferred_roles}      onChange={setPref('preferred_roles')}      placeholder="Full Stack Developer, ML Engineer" />
           <Input label="Preferred Locations"  value={prefs.preferred_locations}  onChange={setPref('preferred_locations')}  placeholder="Kota, Bangalore, Remote" />
           <Input label="Job Types"            value={prefs.job_types}            onChange={setPref('job_types')}            placeholder="Internship, Full-time, Contract" />
@@ -164,9 +164,9 @@ export default function Settings() {
             <input
               type="time" value={prefs.discovery_time} onChange={setPref('discovery_time')}
               style={{
-                background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8,
+                background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12,
                 padding: '10px 14px', color: 'var(--text-primary)', fontSize: 14,
-                fontFamily: 'var(--font-sans)', outline: 'none', colorScheme: 'light'
+                fontFamily: 'var(--font-body)', outline: 'none', colorScheme: 'light'
               }}
             />
           </div>
@@ -212,14 +212,14 @@ export default function Settings() {
       {/* ── Account Info ────────────────────────────────────────────────── */}
       <Card style={{ marginBottom: 20 }}>
         {sectionTitle(Shield, 'Account Information')}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+        <div className="resp-grid-2">
           {[
             { label: 'Account ID',    value: user?.id ? user.id.slice(0, 8) + '…' : '—' },
             { label: 'Member Since',  value: user?.created_at ? new Date(user.created_at).toLocaleDateString() : '—' },
             { label: 'Email Status',  value: user?.email_verified ? 'Verified ✓' : 'Unverified' },
             { label: 'Platform',      value: 'JobAI v20' },
           ].map(({ label, value }) => (
-            <div key={label} style={{ background: 'var(--bg-alt)', border: '1px solid var(--border)', borderRadius: 8, padding: '12px 16px' }}>
+            <div key={label} style={{ background: 'var(--bg-alt)', border: '1px solid var(--border)', borderRadius: 14, padding: '12px 16px' }}>
               <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginBottom: 4, fontFamily: 'var(--font-mono)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{label}</div>
               <div style={{ fontSize: 14, color: 'var(--text-primary)', fontWeight: 700 }}>{value}</div>
             </div>

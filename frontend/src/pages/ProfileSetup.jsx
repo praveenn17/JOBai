@@ -40,13 +40,13 @@ function TagInput({ label, value = [], onChange, placeholder, hint, onPendingCha
     <div style={{ marginBottom: '20px' }}>
       {label && <label style={lbl}>{label}</label>}
       {hint && <p style={{ margin: '0 0 6px', color: 'var(--text-tertiary)', fontSize: '12px' }}>{hint}</p>}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', background: 'var(--surface)', border: '1.5px solid var(--border)', borderRadius: 'var(--r-sm)', padding: '10px 12px', minHeight: '46px', cursor: 'text', boxShadow: 'var(--shadow-xs)' }}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', background: 'var(--cream)', border: '1.5px solid var(--border-strong)', borderRadius: 'var(--r-sm)', padding: '10px 12px', minHeight: '46px', cursor: 'text', boxShadow: 'var(--shadow-xs)' }}
         onClick={e => e.currentTarget.querySelector('input')?.focus()}
       >
         {value.map((t, i) => (
-          <span key={i} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', background: 'var(--accent-light)', color: 'var(--accent)', border: '1px solid var(--accent-mid)', padding: '3px 10px', borderRadius: 'var(--r-pill)', fontSize: '13px', fontWeight: '600' }}>
+          <span key={i} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', background: 'var(--peach-100)', color: 'var(--info)', border: '1px solid var(--peach-200)', padding: '3px 11px', borderRadius: 'var(--r-pill)', fontSize: '13px', fontWeight: '600' }}>
             {t}
-            <button type="button" onClick={() => onChange(value.filter((_, j) => j !== i))} style={{ background: 'none', border: 'none', color: 'var(--accent)', cursor: 'pointer', padding: '0 0 0 2px', lineHeight: 1, fontSize: '14px' }}>×</button>
+            <button type="button" onClick={() => onChange(value.filter((_, j) => j !== i))} style={{ background: 'none', border: 'none', color: 'var(--info)', cursor: 'pointer', padding: '0 0 0 2px', lineHeight: 1, fontSize: '14px' }}>×</button>
           </span>
         ))}
         <input
@@ -99,8 +99,8 @@ const sel = {
   boxShadow: 'var(--shadow-xs)',
 };
 
-const row2 = { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' };
-const row3 = { display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '16px' };
+const row2 = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' };
+const row3 = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '16px' };
 
 function Field({ label, children, style }) {
   return (
@@ -255,11 +255,11 @@ export default function ProfileSetup() {
     style.id = 'ps-select-options-fix';
     style.innerHTML = `
       select option {
-        background: #ffffff !important;
-        color: #0f172a !important;
+        background: #FFFDF9 !important;
+        color: #2A1408 !important;
       }
       select:focus {
-        border-color: #2563eb !important;
+        border-color: #F2630F !important;
       }
     `;
     document.head.appendChild(style);
@@ -542,23 +542,29 @@ export default function ProfileSetup() {
   const css = `
     * { box-sizing: border-box; }
     body { margin: 0; }
-    .ps-input { width:100%; padding:11px 14px; border-radius:var(--r-sm); background:var(--surface); border:1.5px solid var(--border); color:var(--text-primary); font-size:14px; outline:none; font-family:inherit; transition:border-color 0.2s, box-shadow 0.2s; box-shadow:var(--shadow-xs); }
-    .ps-input:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(37,99,235,0.12); }
+    .ps-input { width:100%; padding:11px 14px; border-radius:var(--r-sm); background:var(--cream); border:1.5px solid var(--border-strong); color:var(--text-primary); font-size:14px; outline:none; font-family:inherit; transition:border-color 0.2s, box-shadow 0.2s, background 0.2s; box-shadow:var(--shadow-xs); }
+    .ps-input:focus { background:#FFFDF9; border-color:var(--orange-500); box-shadow:0 0 0 3px rgba(242,99,15,0.16); }
     .ps-input::placeholder { color:var(--text-tertiary); }
-    select.ps-input { background:var(--surface); border-color:var(--border); color:var(--text-primary); cursor:pointer; appearance:auto; }
-    select.ps-input:focus { border-color:var(--accent); }
-    select option { background:#ffffff !important; color:#0f172a !important; }
-    .ps-btn { padding:12px 24px; border-radius:var(--r-sm); border:none; cursor:pointer; font-size:14px; font-weight:600; font-family:inherit; transition:all 0.2s var(--ease-out); display:inline-flex; align-items:center; justify-content:center; gap:8px; }
-    .ps-btn-primary { background:var(--accent); color:var(--accent-fg); box-shadow:var(--shadow-accent); border:1px solid var(--accent); }
-    .ps-btn-primary:hover:not(:disabled) { filter:brightness(0.93); transform:translateY(-1px); }
+    select.ps-input { background:var(--cream); border-color:var(--border-strong); color:var(--text-primary); cursor:pointer; appearance:auto; color-scheme:light; }
+    select.ps-input:focus { border-color:var(--orange-500); }
+    select option { background:#FFFDF9 !important; color:#2A1408 !important; }
+    .ps-btn { padding:12px 24px; border-radius:var(--r-pill); border:none; cursor:pointer; font-size:14px; font-weight:700; font-family:inherit; transition:all 0.2s var(--ease-out); display:inline-flex; align-items:center; justify-content:center; gap:8px; }
+    .ps-btn-primary { background:var(--grad-orange); color:#FFFFFF; box-shadow:var(--shadow-accent); border:1px solid rgba(212,79,5,0.4); }
+    .ps-btn-primary:hover:not(:disabled) { filter:brightness(1.04); transform:translateY(-1.5px); box-shadow:var(--shadow-accent-lg); }
+    .ps-btn-primary:active:not(:disabled) { transform:scale(0.97); }
     .ps-btn-primary:disabled { opacity:0.6; cursor:not-allowed; }
-    .ps-btn-outline { background:var(--surface); color:var(--text-secondary); border:1px solid var(--border); box-shadow:var(--shadow-xs); }
-    .ps-btn-outline:hover { border-color:var(--accent); color:var(--accent); background:var(--accent-light); }
+    .ps-btn-outline { background:var(--cream); color:var(--text-primary); border:1px solid var(--border-strong); box-shadow:var(--shadow-xs); }
+    .ps-btn-outline:hover { border-color:var(--orange-500); color:var(--orange-500); background:var(--peach-100); }
     .ps-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--r-md); padding:18px; margin-bottom:14px; box-shadow:var(--shadow-xs); }
-    .ps-toggle { display:inline-flex; border-radius:var(--r-sm); overflow:hidden; border:1px solid var(--border); background:var(--bg-alt); padding:3px; gap:2px; }
-    .ps-toggle button { padding:6px 14px; border:none; cursor:pointer; font-size:13px; font-family:inherit; font-weight:500; border-radius:var(--r-xs); transition:all 0.15s; }
-    .ps-toggle button.active { background:var(--surface); color:var(--text-primary); font-weight:600; box-shadow:var(--shadow-xs); }
+    .ps-toggle { display:inline-flex; border-radius:var(--r-pill); overflow:hidden; border:1px solid var(--border-strong); background:var(--bg-alt); padding:3px; gap:2px; }
+    .ps-toggle button { padding:6px 14px; border:none; cursor:pointer; font-size:13px; font-family:inherit; font-weight:600; border-radius:var(--r-pill); transition:all 0.15s; }
+    .ps-toggle button.active { background:var(--grad-orange); color:#FFFFFF; box-shadow:0 2px 8px rgba(242,99,15,0.22); }
     .ps-toggle button:not(.active) { background:transparent; color:var(--text-secondary); }
+    input[type="checkbox"], input[type="radio"] { accent-color: #F2630F !important; }
+    @media (max-width: 640px) {
+      .ps-wizard-card { padding: 24px 18px !important; border-radius: 22px !important; }
+      .ps-btn { padding: 10px 16px; font-size: 13px; }
+    }
   `;
 
   const pField = (k) => ({ value: personal[k], onChange: e => setPersonal(p => ({ ...p, [k]: e.target.value })), className: 'ps-input' });
@@ -616,7 +622,7 @@ export default function ProfileSetup() {
           </div>
           <Field label="PIN / ZIP *"><input {...pField('pincode')} className="ps-input" placeholder="560001" /></Field>
           <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', marginBottom: '16px', color: 'var(--text-secondary)', fontSize: '14px' }}>
-            <input type="checkbox" checked={personal.same_address} onChange={e => setPersonal(p => ({ ...p, same_address: e.target.checked }))} style={{ width: '16px', height: '16px', accentColor: '#6366f1' }} />
+            <input type="checkbox" checked={personal.same_address} onChange={e => setPersonal(p => ({ ...p, same_address: e.target.checked }))} style={{ width: '16px', height: '16px', accentColor: '#F2630F' }} />
             Permanent address same as current
           </label>
           {!personal.same_address && (
@@ -710,7 +716,7 @@ export default function ProfileSetup() {
       case 6: return (
         <div>
           <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', marginBottom: '20px', color: 'var(--text-secondary)', fontSize: '14px' }}>
-            <input type="checkbox" checked={academic.has_diploma} onChange={e => setAcademic(a => ({ ...a, has_diploma: e.target.checked }))} style={{ width: '16px', height: '16px', accentColor: '#6366f1' }} />
+            <input type="checkbox" checked={academic.has_diploma} onChange={e => setAcademic(a => ({ ...a, has_diploma: e.target.checked }))} style={{ width: '16px', height: '16px', accentColor: '#F2630F' }} />
             I have / am pursuing a Diploma
           </label>
           {academic.has_diploma && (
@@ -777,7 +783,7 @@ export default function ProfileSetup() {
       case 8: return (
         <div>
           <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', marginBottom: '20px', color: 'var(--text-secondary)', fontSize: '14px' }}>
-            <input type="checkbox" checked={academic.has_pg} onChange={e => setAcademic(a => ({ ...a, has_pg: e.target.checked }))} style={{ width: '16px', height: '16px', accentColor: '#6366f1' }} />
+            <input type="checkbox" checked={academic.has_pg} onChange={e => setAcademic(a => ({ ...a, has_pg: e.target.checked }))} style={{ width: '16px', height: '16px', accentColor: '#F2630F' }} />
             I have / am pursuing a Postgraduate degree
           </label>
           {academic.has_pg && (
@@ -901,7 +907,7 @@ export default function ProfileSetup() {
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
               {['Full-time','Part-time','Internship','Contract','Freelance'].map(t => (
                 <label key={t} style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-secondary)', fontSize: '14px', cursor: 'pointer' }}>
-                  <input type="checkbox" checked={prefs.preferred_employment_type.includes(t)} onChange={e => setPrefs(p => ({ ...p, preferred_employment_type: e.target.checked ? [...p.preferred_employment_type, t] : p.preferred_employment_type.filter(x => x !== t) }))} style={{ accentColor: '#6366f1' }} />
+                  <input type="checkbox" checked={prefs.preferred_employment_type.includes(t)} onChange={e => setPrefs(p => ({ ...p, preferred_employment_type: e.target.checked ? [...p.preferred_employment_type, t] : p.preferred_employment_type.filter(x => x !== t) }))} style={{ accentColor: '#F2630F' }} />
                   {t}
                 </label>
               ))}
@@ -911,7 +917,7 @@ export default function ProfileSetup() {
             <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
               {['Remote','Hybrid','On-site','Any'].map(m => (
                 <label key={m} style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-secondary)', fontSize: '14px', cursor: 'pointer' }}>
-                  <input type="radio" name="work-mode" value={m.toLowerCase()} checked={prefs.preferred_work_mode === m.toLowerCase() || prefs.preferred_work_mode === m} onChange={() => setPrefs(p => ({ ...p, preferred_work_mode: m.toLowerCase() }))} style={{ accentColor: '#6366f1' }} />
+                  <input type="radio" name="work-mode" value={m.toLowerCase()} checked={prefs.preferred_work_mode === m.toLowerCase() || prefs.preferred_work_mode === m} onChange={() => setPrefs(p => ({ ...p, preferred_work_mode: m.toLowerCase() }))} style={{ accentColor: '#F2630F' }} />
                   {m}
                 </label>
               ))}
@@ -942,7 +948,7 @@ export default function ProfileSetup() {
             </Field>
           </div>
           <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', color: 'var(--text-secondary)', fontSize: '14px' }}>
-            <input type="checkbox" checked={prefs.willing_to_relocate} onChange={e => setPrefs(p => ({ ...p, willing_to_relocate: e.target.checked }))} style={{ accentColor: '#6366f1' }} />
+            <input type="checkbox" checked={prefs.willing_to_relocate} onChange={e => setPrefs(p => ({ ...p, willing_to_relocate: e.target.checked }))} style={{ accentColor: '#F2630F' }} />
             Willing to relocate
           </label>
         </div>
@@ -1049,27 +1055,40 @@ export default function ProfileSetup() {
         </div>
       )}
 
-      {/* Header */}
-      <div style={{ position: 'sticky', top: 0, zIndex: 100, background: 'rgba(255,255,255,0.95)', backdropFilter: 'blur(12px)', borderBottom: '1px solid var(--border)', padding: '16px 24px', boxShadow: 'var(--shadow-xs)' }}>
-        <div style={{ maxWidth: '720px', margin: '0 auto' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+      {/* Dark Espresso + Rising Orange Banner Header */}
+      <div style={{
+        position: 'sticky', top: 0, zIndex: 100,
+        background: 'var(--grad-dark-hero)',
+        borderBottom: '1px solid rgba(255, 211, 179, 0.22)',
+        padding: '18px 24px',
+        boxShadow: 'var(--shadow-md)',
+        overflow: 'hidden',
+      }}>
+        <div style={{ maxWidth: '720px', margin: '0 auto', position: 'relative', zIndex: 1 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: 8 }}>
             <div>
-              <span style={{ color: 'var(--accent)', fontSize: '13px', fontWeight: '700' }}>Step {step} of 20</span>
-              <span style={{ color: 'var(--text-tertiary)', fontSize: '13px', margin: '0 8px' }}>—</span>
-              <span style={{ color: 'var(--text-primary)', fontSize: '13px', fontWeight: '600' }}>{STEP_NAMES[step - 1]}</span>
+              <span style={{ color: '#FF7A1F', fontSize: '13px', fontWeight: '700' }}>Step {step} of 20</span>
+              <span style={{ color: 'rgba(255,233,216,0.4)', fontSize: '13px', margin: '0 8px' }}>—</span>
+              <span style={{ color: '#FAF6F1', fontSize: '14px', fontWeight: '700' }}>{STEP_NAMES[step - 1]}</span>
             </div>
-            <span style={{ color: completionPct >= 80 ? 'var(--green)' : 'var(--accent)', fontSize: '13px', fontWeight: '700', fontFamily: 'var(--font-mono)' }}>{completionPct}% Complete</span>
+            <span style={{
+              color: completionPct >= 80 ? '#A7F3D0' : '#FFD3B3',
+              fontSize: '13px', fontWeight: '700', fontFamily: 'var(--font-mono)',
+              background: 'rgba(28, 12, 5, 0.45)',
+              padding: '3px 10px', borderRadius: 'var(--r-pill)',
+              border: '1px solid rgba(255,211,179,0.22)',
+            }}>{completionPct}% Complete</span>
           </div>
-          <div style={{ height: '6px', background: 'var(--border)', borderRadius: '100px', overflow: 'hidden' }}>
-            <div style={{ height: '100%', width: `${progressFill}%`, background: 'var(--accent)', borderRadius: '100px', transition: 'width 0.4s' }} />
+          <div style={{ height: '7px', background: 'rgba(255, 233, 216, 0.16)', borderRadius: '100px', overflow: 'hidden' }}>
+            <div style={{ height: '100%', width: `${progressFill}%`, background: 'var(--grad-orange)', borderRadius: '100px', transition: 'width 0.4s var(--ease-out)' }} />
           </div>
         </div>
       </div>
 
       {/* Card */}
-      <div style={{ maxWidth: '720px', margin: '40px auto', padding: '0 24px 120px' }}>
-        <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--r-xl)', padding: '40px', boxShadow: 'var(--shadow-sm)' }}>
-          <h2 style={{ margin: '0 0 6px', fontSize: '22px', fontWeight: '800', color: 'var(--text-primary)', fontFamily: 'var(--font-heading)' }}>{STEP_NAMES[step - 1]}</h2>
+      <div style={{ maxWidth: '720px', margin: '34px auto', padding: '0 20px 120px' }}>
+        <div className="ps-wizard-card" style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--r-xl)', padding: '38px', boxShadow: 'var(--shadow-md)' }}>
+          <h2 style={{ margin: '0 0 6px', fontSize: '23px', fontWeight: '800', color: 'var(--text-primary)', fontFamily: 'var(--font-heading)', letterSpacing: '-0.025em' }}>{STEP_NAMES[step - 1]}</h2>
           <p style={{ margin: '0 0 28px', color: 'var(--text-secondary)', fontSize: '14px', lineHeight: 1.5 }}>
             {step < 20 ? 'Fill in the details below and click Save & Continue.' : 'Review your profile completeness before going to the dashboard.'}
           </p>
@@ -1078,12 +1097,12 @@ export default function ProfileSetup() {
       </div>
 
       {/* Bottom nav */}
-      <div style={{ position: 'fixed', bottom: 0, left: 0, right: 0, background: 'rgba(255,255,255,0.95)', backdropFilter: 'blur(16px)', borderTop: '1px solid var(--border)', padding: '16px 24px', boxShadow: '0 -4px 16px rgba(15,23,42,0.04)' }}>
-        <div style={{ maxWidth: '720px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+      <div style={{ position: 'fixed', bottom: 0, left: 0, right: 0, background: 'rgba(250, 246, 241, 0.92)', backdropFilter: 'blur(16px)', borderTop: '1px solid var(--border)', padding: '14px 20px', boxShadow: '0 -6px 24px rgba(42, 20, 8, 0.06)' }}>
+        <div style={{ maxWidth: '720px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
           <button type="button" className="ps-btn ps-btn-outline" style={{ visibility: step === 1 ? 'hidden' : 'visible' }} onClick={() => setStep(s => s - 1)}>
             ← Back
           </button>
-          <div style={{ display: 'flex', gap: '10px' }}>
+          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
             <button type="button" className="ps-btn ps-btn-outline" disabled={saving} onClick={async () => { await handleSave(); setStep(s => s); }}>
               {saving ? 'Saving…' : 'Save Progress'}
             </button>

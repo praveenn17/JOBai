@@ -20,7 +20,7 @@ export default function Register() {
   const S = {
     page: {
       minHeight: '100vh',
-      background: 'radial-gradient(ellipse at 50% 0%, #e0e7ff 0%, var(--bg) 60%)',
+      background: 'radial-gradient(ellipse at 50% 100%, rgba(255, 211, 179, 0.55) 0%, var(--cream) 65%)',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
@@ -38,14 +38,14 @@ export default function Register() {
     logo: { display: 'flex', alignItems: 'center', gap: 10, marginBottom: 28, justifyContent: 'center' },
     logoIcon: {
       width: 40, height: 40, borderRadius: 'var(--r-sm)',
-      background: 'linear-gradient(135deg, var(--accent) 0%, #7c3aed 100%)',
+      background: 'var(--grad-orange)',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
       boxShadow: 'var(--shadow-accent)'
     },
     h1: { fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 22, color: 'var(--text-primary)', textAlign: 'center', marginBottom: 6 },
     sub: { color: 'var(--text-secondary)', fontSize: 13.5, textAlign: 'center', marginBottom: 24, lineHeight: 1.5 },
     form: { display: 'flex', flexDirection: 'column', gap: 14 },
-    row: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 },
+    row: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 14 },
     link: { color: 'var(--accent)', textDecoration: 'none', fontSize: 13, fontWeight: 600 }
   };
 

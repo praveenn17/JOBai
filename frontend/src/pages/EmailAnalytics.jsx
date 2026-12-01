@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { TrendingUp, Mail, CheckCircle, XCircle, Clock, Brain, RefreshCw, ChevronRight, Zap } from 'lucide-react';
+import { TrendingUp, Mail, CheckCircle, XCircle, Clock, Brain, RefreshCw, ChevronRight, Zap, MessageSquare } from 'lucide-react';
 import api from '../services/api';
 import { ENDPOINTS, buildUrl } from '../services/endpoints';
 import { Card, Btn, SectionTitle, Badge, StatCard, Alert } from '../components/UI';
@@ -70,13 +70,29 @@ export default function EmailAnalytics() {
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 24 }}>
+      <div className="warm-page-header">
         <SectionTitle sub="Mark email outcomes. AI learns and improves every 10 emails automatically.">
           Email Intelligence
         </SectionTitle>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <Btn variant="ghost" size="sm" onClick={load}><RefreshCw size={14} /></Btn>
-          <Btn variant="ghost" size="sm" loading={analyzing} onClick={analyzeNow}><Brain size={14} /> Analyze Now</Btn>
+        <div className="warm-header-actions">
+          <Btn
+            variant="ghost"
+            size="sm"
+            onClick={load}
+            title="Refresh"
+            style={{ width: 44, height: 44, padding: 0, borderRadius: 999, alignSelf: 'center', flexShrink: 0 }}
+          >
+            <RefreshCw size={16} />
+          </Btn>
+          <Btn
+            variant="ghost"
+            size="sm"
+            loading={analyzing}
+            onClick={analyzeNow}
+            style={{ height: 44, padding: '0 20px', borderRadius: 999, alignSelf: 'center', flexShrink: 0 }}
+          >
+            <Brain size={15} /> Analyze Now
+          </Btn>
         </div>
       </div>
 
@@ -88,12 +104,12 @@ export default function EmailAnalytics() {
 
       {/* Metrics row */}
       {metrics?.rates && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(150px,1fr))', gap: 14, marginBottom: 24 }}>
-          <StatCard label="Emails Sent"     value={metrics.totals?.sent || 0}            icon={Mail}         color="#2563eb" />
-          <StatCard label="Acceptance Rate" value={`${metrics.rates.acceptance_rate}%`}  icon={CheckCircle}  color="#22c55e" />
-          <StatCard label="Response Rate"   value={`${metrics.rates.response_rate}%`}    icon={TrendingUp}   color="#7c3aed" />
-          <StatCard label="Ignore Rate"     value={`${metrics.rates.ignore_rate}%`}      icon={Clock}        color="#f59e0b" />
-          <StatCard label="Pending Feedback" value={metrics.totals?.pending || 0}        icon={RefreshCw}    color="#64748b" />
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 14, marginBottom: 24 }}>
+          <StatCard label="Emails Sent"      value={metrics.totals?.sent || 0}            icon={Mail}          color="#F2630F" />
+          <StatCard label="Acceptance Rate"  value={`${metrics.rates.acceptance_rate}%`}  icon={CheckCircle}   color="#1E6B2E" />
+          <StatCard label="Response Rate"    value={`${metrics.rates.response_rate}%`}    icon={MessageSquare} color="#D44F05" />
+          <StatCard label="Ignore Rate"      value={`${metrics.rates.ignore_rate}%`}      icon={Clock}         color="#8A5A00" />
+          <StatCard label="Pending Feedback" value={metrics.totals?.pending || 0}         icon={RefreshCw}     color="#3A1A0A" />
         </div>
       )}
 
@@ -174,7 +190,7 @@ export default function EmailAnalytics() {
             {metrics?.next_analysis_at && <span style={{ color: 'var(--text-primary)' }}> {metrics.next_analysis_at}.</span>}
           </p>
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+          <div className="resp-grid-2">
             <div style={{ background: '#f0fdf4', borderRadius: 8, padding: 14, border: '1px solid rgba(34,197,94,0.25)' }}>
               <p style={{ fontSize: 11, color: '#16a34a', fontWeight: 700, textTransform: 'uppercase', marginBottom: 10 }}>What Works ✓</p>
               <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 6 }}>Tone: <strong style={{ color: 'var(--text-primary)' }}>{s.best_tone?.replace(/_/g, ' ')}</strong></div>

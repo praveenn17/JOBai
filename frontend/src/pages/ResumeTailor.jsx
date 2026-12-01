@@ -23,8 +23,8 @@ const S = {
     alignItems: 'center',
     gap: 6,
     background: 'var(--accent-light)',
-    border: '1px solid rgba(37,99,235,0.2)',
-    borderRadius: 20,
+    border: '1px solid var(--peach-200)',
+    borderRadius: 999,
     padding: '4px 14px',
     fontSize: 12,
     color: 'var(--accent)',
@@ -89,7 +89,7 @@ const S = {
   card: {
     background: 'var(--surface)',
     border: '1px solid var(--border)',
-    borderRadius: 14,
+    borderRadius: 24,
     padding: 28,
     boxShadow: 'var(--shadow-sm)',
   },
@@ -135,7 +135,7 @@ const S = {
     alignItems: 'center',
     gap: 8,
     padding: '12px 24px',
-    borderRadius: 8,
+    borderRadius: 999,
     border: 'none',
     cursor: 'pointer',
     fontSize: 14,
@@ -144,7 +144,7 @@ const S = {
     transition: 'all 0.2s',
     ...(variant === 'primary'
       ? {
-          background: 'var(--accent)',
+          background: 'var(--grad-orange)',
           color: '#fff',
           boxShadow: 'var(--shadow-sm)',
         }

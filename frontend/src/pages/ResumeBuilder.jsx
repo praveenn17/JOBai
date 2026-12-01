@@ -156,8 +156,8 @@ export default function ResumeBuilder() {
       <div style={{ marginBottom: 28 }}>
         <div style={{
           display: 'inline-flex', alignItems: 'center', gap: 6,
-          background: 'var(--accent-subtle)', border: '1px solid rgba(37,99,235,0.2)',
-          borderRadius: 20, padding: '4px 14px', fontSize: 12, color: 'var(--accent)', fontWeight: 600, marginBottom: 12
+          background: 'var(--accent-subtle)', border: '1px solid var(--peach-200)',
+          borderRadius: 999, padding: '4px 14px', fontSize: 12, color: 'var(--accent)', fontWeight: 600, marginBottom: 12
         }}>
           <Sparkles size={14} /> AI General Resume Builder
         </div>
@@ -172,16 +172,16 @@ export default function ResumeBuilder() {
       {/* Progress Tracker */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 28 }}>
         <div style={{
-          flex: 1, height: 4, borderRadius: 2,
-          background: step >= 1 ? 'linear-gradient(90deg, var(--accent), #7c3aed)' : 'var(--border)'
+          flex: 1, height: 5, borderRadius: 999,
+          background: step >= 1 ? 'var(--grad-orange)' : 'var(--border)'
         }} />
         <div style={{
-          flex: 1, height: 4, borderRadius: 2,
-          background: step >= 1.5 ? 'linear-gradient(90deg, var(--accent), #7c3aed)' : 'var(--border)'
+          flex: 1, height: 5, borderRadius: 999,
+          background: step >= 1.5 ? 'var(--grad-orange)' : 'var(--border)'
         }} />
         <div style={{
-          flex: 1, height: 4, borderRadius: 2,
-          background: step === 3 ? 'linear-gradient(90deg, #16a34a, #22c55e)' : 'var(--border)'
+          flex: 1, height: 5, borderRadius: 999,
+          background: step === 3 ? 'linear-gradient(90deg, var(--green), #22c55e)' : 'var(--border)'
         }} />
       </div>
 
@@ -286,7 +286,7 @@ export default function ResumeBuilder() {
                     </div>
 
                     {q.why && (
-                      <p style={{ fontSize: 12, color: '#7c3aed', margin: '0 0 12px 0', fontStyle: 'italic' }}>
+                      <p style={{ fontSize: 12, color: 'var(--accent)', margin: '0 0 12px 0', fontStyle: 'italic' }}>
                         💡 Why this matters: {q.why}
                       </p>
                     )}

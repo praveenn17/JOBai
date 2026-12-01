@@ -187,7 +187,7 @@ export default function EmailApply() {
       {/* Generator Form */}
       <Card glow style={{ marginBottom: 24 }}>
         <h2 style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 16, textTransform: 'uppercase', letterSpacing: 1 }}>Generate Email Application</h2>
-        <form onSubmit={generate} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+        <form onSubmit={generate} className="resp-grid-2">
           <Input label="Company Name *" placeholder="Google" value={form.company_name} onChange={set('company_name')} required />
           <Input label="Role Applying For *" placeholder="Software Engineer Intern" value={form.role} onChange={set('role')} required />
           <Input label="Recipient Email *" type="email" placeholder="hr@google.com" value={form.recipient_email} onChange={set('recipient_email')} required />

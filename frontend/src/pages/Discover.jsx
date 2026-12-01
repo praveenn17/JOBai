@@ -309,11 +309,21 @@ export default function Discover() {
 
   return (
     <div>
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 20 }}>
+      <div className="warm-page-header" style={{ marginBottom: 20 }}>
         <SectionTitle sub="Live job discovery across Remotive and Adzuna — synced to your feed for analysis and applying.">
           Job Discovery
         </SectionTitle>
-        <Btn variant="ghost" size="sm" onClick={() => loadFeed(providerFilter)}><RefreshCw size={14} /></Btn>
+        <div className="warm-header-actions">
+          <Btn
+            variant="ghost"
+            size="sm"
+            onClick={() => loadFeed(providerFilter)}
+            title="Refresh feed"
+            style={{ width: 44, height: 44, padding: 0, borderRadius: 999, alignSelf: 'center', flexShrink: 0 }}
+          >
+            <RefreshCw size={16} />
+          </Btn>
+        </div>
       </div>
 
       {/* Live Search Bar */}
@@ -346,8 +356,8 @@ export default function Discover() {
 
       {/* Tabs */}
       <div style={{
-        display: 'flex', gap: 4, background: 'var(--bg-alt)', borderRadius: 10, padding: 4,
-        width: 'fit-content', marginBottom: 24, border: '1px solid var(--border)'
+        display: 'flex', gap: 4, background: 'var(--bg-alt)', borderRadius: 'var(--r-pill)', padding: 4,
+        width: 'fit-content', maxWidth: '100%', overflowX: 'auto', marginBottom: 24, border: '1px solid var(--border)'
       }}>
         <TabBtn val="feed"     label="Job Feed"     count={pendingCount} />
         <TabBtn val="discover" label="Run Discovery" />
@@ -402,12 +412,12 @@ export default function Discover() {
               )}
 
               {/* Legend */}
-              <Card style={{ marginBottom: 16, background: 'var(--accent-light)', border: '1px solid rgba(37,99,235,0.2)' }}>
+              <Card style={{ marginBottom: 16, background: 'var(--accent-light)', border: '1px solid var(--peach-200)' }}>
                 <p style={{ fontSize: 13, color: 'var(--text-secondary)', margin: 0, lineHeight: 1.7 }}>
                   <strong style={{ color: 'var(--text-primary)' }}>How to use your feed:</strong><br />
                   • <strong style={{ color: 'var(--accent)' }}>Analyze</strong> → Opens Job Matcher to compare the job against your resume, see match score, and tailor your resume.<br />
-                  • <strong style={{ color: '#15803d' }}>Apply / Find Job</strong> → Opens the external application page directly in a new tab.<br />
-                  • <strong style={{ color: '#b91c1c' }}>Reject</strong> → Removes from feed and prevents this job from reappearing. Viewable under "Rejected Jobs".<br />
+                  • <strong style={{ color: 'var(--green)' }}>Apply / Find Job</strong> → Opens the external application page directly in a new tab.<br />
+                  • <strong style={{ color: 'var(--red)' }}>Reject</strong> → Removes from feed and prevents this job from reappearing. Viewable under "Rejected Jobs".<br />
                   • Listings are fetched live from <strong>Remotive</strong> (remote jobs) and <strong>Adzuna</strong> (regional &amp; local jobs).
                 </p>
               </Card>
@@ -544,7 +554,7 @@ export default function Discover() {
           <h2 style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 18, textTransform: 'uppercase', letterSpacing: 1 }}>
             Job Preferences
           </h2>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 14 }}>
+          <div className="resp-grid-2" style={{ marginBottom: 14 }}>
             <Input label="Preferred Roles" placeholder="Full Stack Developer, ML Engineer" value={prefs.preferred_roles} onChange={set('preferred_roles')} />
             <Input label="Locations" placeholder="Kota, Bangalore, Remote" value={prefs.preferred_locations} onChange={set('preferred_locations')} />
             <Input label="Job Types" placeholder="Internship, Full-time" value={prefs.job_types} onChange={set('job_types')} />

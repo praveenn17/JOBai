@@ -107,8 +107,8 @@ export default function ResumeManager() {
         <div
           onClick={() => !uploading && fileRef.current.click()}
           style={{
-            border: '2px dashed var(--border)', borderRadius: 10, padding: '40px 20px', textAlign: 'center',
-            cursor: uploading ? 'not-allowed' : 'pointer', transition: 'all 0.2s', background: 'var(--surface)',
+            border: '2px dashed var(--peach-300)', borderRadius: 20, padding: '44px 20px', textAlign: 'center',
+            cursor: uploading ? 'not-allowed' : 'pointer', transition: 'all 0.2s', background: 'var(--grad-peach-soft)',
           }}
           onMouseEnter={e => !uploading && (e.currentTarget.style.borderColor = 'var(--accent)')}
           onMouseLeave={e => (e.currentTarget.style.borderColor = 'var(--border)')}
@@ -180,11 +180,11 @@ export default function ResumeManager() {
       {/* Preview Modal */}
       {preview && (
         <div
-          style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.45)', backdropFilter: 'blur(4px)', zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}
+          style={{ position: 'fixed', inset: 0, background: 'rgba(28,12,5,0.48)', backdropFilter: 'blur(6px)', zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}
           onClick={() => setPreview(null)}
         >
           <div
-            style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 14, maxWidth: 700, width: '100%', maxHeight: '80vh', overflow: 'auto', padding: 28, boxShadow: 'var(--shadow-lg)' }}
+            style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 28, maxWidth: 700, width: '100%', maxHeight: '80vh', overflow: 'auto', padding: 28, boxShadow: 'var(--shadow-lg)' }}
             onClick={e => e.stopPropagation()}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>

@@ -4,10 +4,10 @@ import api from '../services/api';
 import { ENDPOINTS, buildUrl } from '../services/endpoints';
 
 const TYPE_META = {
-  queue_application: { icon: Zap,  color: '#2563eb' },
-  queue_email:       { icon: Mail, color: '#7c3aed' },
-  outcome_reminder:  { icon: Mail, color: '#f59e0b' },
-  info:              { icon: Info, color: '#64748b' },
+  queue_application: { icon: Zap,  color: '#F2630F' },
+  queue_email:       { icon: Mail, color: '#B14A0A' },
+  outcome_reminder:  { icon: Mail, color: '#8A5A00' },
+  info:              { icon: Info, color: '#7A5C49' },
 };
 
 function timeAgo(iso) {
@@ -93,8 +93,8 @@ export default function NotificationBell() {
           <span style={{
             position: 'absolute', top: 2, right: 2,
             minWidth: 16, height: 16, borderRadius: 99,
-            background: '#ef4444', color: '#fff',
-            fontSize: 10, fontWeight: 700, fontFamily: 'Space Mono,monospace',
+            background: '#F2630F', color: '#fff',
+            fontSize: 10, fontWeight: 700, fontFamily: 'var(--font-mono)',
             display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 3px',
           }}>
             {unread > 9 ? '9+' : unread}
@@ -154,8 +154,8 @@ export default function NotificationBell() {
                       background: n.read ? 'transparent' : 'var(--accent-subtle)',
                       transition: 'background 0.15s',
                     }}
-                    onMouseEnter={e => !n.read && (e.currentTarget.style.background = 'rgba(37,99,235,0.12)')}
-                    onMouseLeave={e => !n.read && (e.currentTarget.style.background = 'var(--accent-subtle)')}
+                    onMouseEnter={e => !n.read && (e.currentTarget.style.background = 'rgba(242, 99, 15, 0.12)')}
+                    onMouseLeave={e => !n.read && (e.currentTarget.style.background = 'var(--accent-light)')}
                   >
                     <div style={{
                       width: 32, height: 32, borderRadius: 8, flexShrink: 0,

@@ -80,11 +80,21 @@ export default function Limits() {
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 24 }}>
+      <div className="warm-page-header">
         <SectionTitle sub="Rolling 12-hour limits · 8 applications · 5 emails · Auto-queued overflow">
           Rate Limits & Queue
         </SectionTitle>
-        <Btn variant="ghost" size="sm" onClick={load}><RefreshCw size={14} /></Btn>
+        <div className="warm-header-actions">
+          <Btn
+            variant="ghost"
+            size="sm"
+            onClick={load}
+            title="Refresh"
+            style={{ width: 44, height: 44, padding: 0, borderRadius: 999, alignSelf: 'center', flexShrink: 0 }}
+          >
+            <RefreshCw size={16} />
+          </Btn>
+        </div>
       </div>
 
       {/* Usage bars */}
@@ -93,11 +103,11 @@ export default function Limits() {
           <Shield size={14} color="var(--accent)" /> 12-Hour Usage
         </h2>
         <UsageBar label="Job Applications" used={rl?.applications_sent || 0} limit={rl?.application_limit || 8} color="var(--accent)" countdown={appCountdown} />
-        <UsageBar label="Cold Emails" used={rl?.emails_sent || 0} limit={rl?.email_limit || 5} color="#7c3aed" countdown={emailCountdown} />
+        <UsageBar label="Cold Emails" used={rl?.emails_sent || 0} limit={rl?.email_limit || 5} color="var(--orange-600)" countdown={emailCountdown} />
       </Card>
 
       {/* Queue status */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 20 }}>
+      <div className="resp-grid-2" style={{ marginBottom: 20 }}>
         <Card>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
             <Zap size={16} color="var(--accent)" />
@@ -116,7 +126,7 @@ export default function Limits() {
 
         <Card>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
-            <Mail size={16} color="#7c3aed" />
+            <Mail size={16} color="var(--orange-600)" />
             <h3 style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-secondary)', margin: 0 }}>Email Queue</h3>
           </div>
           <div style={{ fontSize: 32, fontWeight: 800, color: 'var(--text-primary)', fontFamily: 'var(--font-mono)', marginBottom: 6 }}>
@@ -136,7 +146,7 @@ export default function Limits() {
         <h2 style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
           <List size={14} color="var(--success)" /> Anti-Spam Tracking
         </h2>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+        <div className="resp-grid-2">
           <div>
             <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 8, fontWeight: 600 }}>Templates used (last 12h)</p>
             {(data?.tracking?.templates_used || []).length === 0
@@ -183,7 +193,7 @@ export default function Limits() {
         </Card>
       )}
 
-      <div style={{ marginTop: 20, padding: '14px 18px', background: 'var(--accent-subtle)', border: '1px solid rgba(37,99,235,0.2)', borderRadius: 8 }}>
+      <div style={{ marginTop: 20, padding: '14px 18px', background: 'var(--accent-subtle)', border: '1px solid var(--peach-200)', borderRadius: 16 }}>
         <p style={{ fontSize: 13, color: 'var(--text-secondary)', margin: 0, lineHeight: 1.6 }}>
           <strong style={{ color: 'var(--text-primary)' }}>How it works:</strong> Limits reset on a rolling 12-hour basis. Overflow jobs and emails are automatically queued and processed every 30 minutes when slots open. Emails are spaced 30–90 minutes apart to simulate human behavior.
         </p>

@@ -8,7 +8,7 @@ export default function NotFound() {
   return (
     <div style={{
       minHeight: '100vh',
-      background: 'radial-gradient(ellipse at 50% 0%, #e0e7ff 0%, var(--bg) 60%)',
+      background: 'radial-gradient(ellipse at 50% 100%, rgba(255, 211, 179, 0.55) 0%, var(--cream) 65%)',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',

@@ -14,9 +14,9 @@ const STATUS_COLOR = {
 };
 
 const OUTCOMES = [
-  { value: 'interview',   label: '✅ Interview', color: '#166534' },
-  { value: 'rejected',    label: '❌ Rejected',  color: '#7f1d1d' },
-  { value: 'no_response', label: '⏳ No Reply',  color: '#78350f' },
+  { value: 'interview',   label: '✅ Interview', color: 'var(--green)' },
+  { value: 'rejected',    label: '❌ Rejected',  color: 'var(--red)' },
+  { value: 'no_response', label: '⏳ No Reply',  color: 'var(--yellow)' },
 ];
 
 export default function Applications() {
@@ -62,7 +62,7 @@ export default function Applications() {
           <span>
             Auto-apply is not available on this server.<br />
             {manualUrl ? (
-              <>Apply manually: <a href={manualUrl} target="_blank" rel="noreferrer" style={{ color: '#60a5fa', textDecoration: 'underline' }}>{manualUrl}</a></>
+              <>Apply manually: <a href={manualUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--orange-500)', textDecoration: 'underline' }}>{manualUrl}</a></>
             ) : 'Apply manually.'}
           </span>
         );
@@ -100,13 +100,28 @@ export default function Applications() {
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 24 }}>
+      <div className="warm-page-header">
         <SectionTitle sub={`${pagination.total} total applications · Page ${pagination.page} of ${pagination.pages}`}>
           Applications
         </SectionTitle>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <Btn variant="ghost" size="sm" onClick={exportCSV}><Download size={14} /> Export CSV</Btn>
-          <Btn variant="ghost" size="sm" onClick={() => load()}><RefreshCw size={14} /></Btn>
+        <div className="warm-header-actions">
+          <Btn
+            variant="ghost"
+            size="sm"
+            onClick={exportCSV}
+            style={{ height: 44, padding: '0 18px', borderRadius: 999, alignSelf: 'center', flexShrink: 0 }}
+          >
+            <Download size={14} /> Export CSV
+          </Btn>
+          <Btn
+            variant="ghost"
+            size="sm"
+            onClick={() => load()}
+            title="Refresh"
+            style={{ width: 44, height: 44, padding: 0, borderRadius: 999, alignSelf: 'center', flexShrink: 0 }}
+          >
+            <RefreshCw size={16} />
+          </Btn>
         </div>
       </div>
 
@@ -172,7 +187,7 @@ export default function Applications() {
                       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
                         {OUTCOMES.map(o => (
                           <button key={o.value} onClick={() => setFeedbacks(f => ({ ...f, [app.id]: o.value }))}
-                            style={{ padding: '5px 12px', borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: 'pointer', border: '1px solid var(--border)', fontFamily: 'var(--font-sans)', transition: 'all 0.15s', background: feedbacks[app.id] === o.value ? o.color : 'var(--bg-alt)', color: feedbacks[app.id] === o.value ? '#fff' : 'var(--text-secondary)' }}>{o.label}</button>
+                            style={{ padding: '6px 14px', borderRadius: 'var(--r-pill)', fontSize: 12, fontWeight: 600, cursor: 'pointer', border: '1px solid var(--border)', fontFamily: 'var(--font-body)', transition: 'all 0.15s', background: feedbacks[app.id] === o.value ? o.color : 'var(--bg-alt)', color: feedbacks[app.id] === o.value ? '#fff' : 'var(--text-secondary)' }}>{o.label}</button>
                         ))}
                         <Btn size="sm" loading={submitting[app.id]} onClick={() => submitFeedback(app.id)}>Save</Btn>
                         <Btn variant="ghost" size="sm" onClick={() => navigate('/feedback')}>Full Feedback →</Btn>

@@ -8,7 +8,7 @@ import { Zap, CheckCircle, XCircle, ArrowLeft } from 'lucide-react';
 const S = {
   page: {
     minHeight: '100vh',
-    background: 'radial-gradient(ellipse at 50% 0%, #e0e7ff 0%, var(--bg) 60%)',
+    background: 'radial-gradient(ellipse at 50% 100%, rgba(255, 211, 179, 0.55) 0%, var(--cream) 65%)',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -64,7 +64,7 @@ export default function VerifyEmail() {
         <div style={S.logo}>
           <div style={{
             width: 40, height: 40, borderRadius: 'var(--r-sm)',
-            background: 'linear-gradient(135deg, var(--accent) 0%, #7c3aed 100%)',
+            background: 'var(--grad-orange)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             boxShadow: 'var(--shadow-accent)'
           }}>

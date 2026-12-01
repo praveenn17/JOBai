@@ -23,8 +23,8 @@ const S = {
     alignItems: 'center',
     gap: 6,
     background: 'var(--accent-subtle)',
-    border: '1px solid rgba(37,99,235,0.2)',
-    borderRadius: 20,
+    border: '1px solid var(--peach-200)',
+    borderRadius: 999,
     padding: '4px 14px',
     fontSize: 12,
     color: 'var(--accent)',
@@ -93,16 +93,16 @@ const S = {
     alignItems: 'center',
     gap: 8,
     padding: '12px 24px',
-    borderRadius: 8,
+    borderRadius: 999,
     border: 'none',
     cursor: 'pointer',
     fontSize: 14,
     fontWeight: 700,
-    fontFamily: 'var(--font-sans)',
+    fontFamily: 'var(--font-body)',
     transition: 'all 0.2s',
     ...(variant === 'primary'
       ? {
-          background: 'var(--accent)',
+          background: 'var(--grad-orange)',
           color: '#fff',
           boxShadow: 'var(--shadow-sm)',
         }
@@ -116,7 +116,7 @@ const S = {
       : {
           background: 'var(--accent-subtle)',
           color: 'var(--accent)',
-          border: '1px solid rgba(37,99,235,0.2)',
+          border: '1px solid var(--peach-200)',
         }),
   }),
   questionCard: {
@@ -143,8 +143,8 @@ const S = {
   progressFill: (pct) => ({
     height: '100%',
     width: `${pct}%`,
-    background: 'linear-gradient(90deg, var(--accent), #7c3aed)',
-    borderRadius: 2,
+    background: 'var(--grad-orange)',
+    borderRadius: 999,
     transition: 'width 0.4s ease',
   }),
   answerInput: {

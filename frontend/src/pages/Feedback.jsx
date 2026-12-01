@@ -81,12 +81,12 @@ export default function Feedback() {
 
       {/* Stats Row */}
       {stats && (
-        <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill,minmax(160px,1fr))', gap:14, marginBottom:24 }}>
-          <StatCard label="Total Feedback" value={stats.total} icon={CheckCircle} color="#2563eb" />
-          <StatCard label="Interviews" value={stats.interview} icon={ThumbsUp} color="#22c55e" />
-          <StatCard label="Rejected" value={stats.rejected} icon={ThumbsDown} color="#ef4444" />
-          <StatCard label="No Response" value={stats.no_response} icon={Clock} color="#f59e0b" />
-          <StatCard label="Success Rate" value={`${stats.success_rate}%`} icon={TrendingUp} color="#7c3aed" />
+        <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(160px, 1fr))', gap:14, marginBottom:24 }}>
+          <StatCard label="Total Feedback" value={stats.total} icon={CheckCircle} color="#F2630F" />
+          <StatCard label="Interviews" value={stats.interview} icon={ThumbsUp} color="#1E6B2E" />
+          <StatCard label="Rejected" value={stats.rejected} icon={ThumbsDown} color="#A3281A" />
+          <StatCard label="No Response" value={stats.no_response} icon={Clock} color="#8A5A00" />
+          <StatCard label="Success Rate" value={`${stats.success_rate}%`} icon={TrendingUp} color="#D44F05" />
         </div>
       )}
 
@@ -134,8 +134,8 @@ export default function Feedback() {
                     }
                     return (
                       <button key={o.value} onClick={() => setSelected(s => ({ ...s, [app.id]: o.value }))} style={{
-                        padding:'6px 14px', borderRadius:8, fontSize:13, fontWeight:600, cursor:'pointer', border:bor,
-                        fontFamily:'Syne,sans-serif', transition:'all 0.15s',
+                        padding:'6px 14px', borderRadius:'var(--r-pill)', fontSize:13, fontWeight:600, cursor:'pointer', border:bor,
+                        fontFamily:'var(--font-body)', transition:'all 0.15s',
                         background: bg,
                         color: col,
                       }}>{o.label}</button>
@@ -143,12 +143,12 @@ export default function Feedback() {
                   })}
                 </div>
 
-                <div style={{ display:'flex', gap:8, alignItems:'center' }}>
+                <div style={{ display:'flex', gap:8, alignItems:'center', flexWrap:'wrap' }}>
                   <input
                     placeholder="Notes (optional)..."
                     value={notes[app.id] || ''}
                     onChange={e => setNotes(n => ({ ...n, [app.id]: e.target.value }))}
-                    style={{ flex:1, background:'var(--surface)', border:'1px solid var(--border)', borderRadius:6, padding:'7px 12px', color:'var(--text-primary)', fontSize:13, fontFamily:'Syne,sans-serif', outline:'none' }}
+                    style={{ flex:1, minWidth:180, background:'var(--surface)', border:'1px solid var(--border)', borderRadius:12, padding:'8px 14px', color:'var(--text-primary)', fontSize:13, fontFamily:'var(--font-body)', outline:'none' }}
                   />
                   <Btn size="sm" loading={submitting[app.id]} onClick={() => submitFeedback(app.id)}>
                     Save Feedback
@@ -164,7 +164,7 @@ export default function Feedback() {
       <Card style={{ marginBottom:24 }}>
         <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16 }}>
           <h2 style={{ fontSize:15, fontWeight:700, color:'var(--text-primary)', textTransform:'uppercase', letterSpacing:1, display:'flex', alignItems:'center', gap:8, margin:0 }}>
-            <Brain size={15} color="#7c3aed" /> AI Learning Insights
+            <Brain size={15} color="var(--orange-500)" /> AI Learning Insights
           </h2>
           <Btn variant="ghost" size="sm" loading={analyzing} onClick={runAnalysis}>
             <RefreshCw size={14} /> Run Analysis
@@ -181,32 +181,32 @@ export default function Feedback() {
 
         {insights && !analyzing && (
           <div>
-            <div style={{ background:'var(--accent-subtle)', border:'1px solid var(--border)', borderRadius:8, padding:'12px 16px', marginBottom:16 }}>
+            <div style={{ background:'var(--accent-subtle)', border:'1px solid var(--peach-200)', borderRadius:14, padding:'12px 16px', marginBottom:16 }}>
               <p style={{ fontSize:14, color:'var(--text-primary)', lineHeight:1.7, margin:0 }}>{insights.summary}</p>
             </div>
-            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:14 }}>
+            <div className="resp-grid-2">
               {[
-                { label:'Top Performing Roles', items: insights.top_performing_roles, color:'#22c55e' },
-                { label:'Areas to Improve',     items: insights.weak_areas,            color:'#ef4444' },
-                { label:'Resume Improvements',  items: insights.resume_improvements,   color:'#60a5fa' },
-                { label:'Answer Strategy',      items: insights.answer_strategy_improvements, color:'#f59e0b' },
+                { label:'Top Performing Roles', items: insights.top_performing_roles, color:'var(--green)' },
+                { label:'Areas to Improve',     items: insights.weak_areas,            color:'var(--red)' },
+                { label:'Resume Improvements',  items: insights.resume_improvements,   color:'var(--orange-500)' },
+                { label:'Answer Strategy',      items: insights.answer_strategy_improvements, color:'var(--yellow)' },
               ].map(({ label, items, color }) => (
-                <div key={label} style={{ background:'var(--bg-alt)', border:'1px solid var(--border)', borderRadius:8, padding:14 }}>
+                <div key={label} style={{ background:'var(--bg-alt)', border:'1px solid var(--border)', borderRadius:14, padding:14 }}>
                   <p style={{ fontSize:11, fontWeight:700, color, textTransform:'uppercase', letterSpacing:1, marginBottom:10 }}>{label}</p>
                   {(items||[]).map((item, i) => (
-                    <div key={i} style={{ fontSize:13, color:'var(--text-secondary)', marginBottom:6, paddingLeft:10, borderLeft:`2px solid ${color}40` }}>{item}</div>
+                    <div key={i} style={{ fontSize:13, color:'var(--text-secondary)', marginBottom:6, paddingLeft:10, borderLeft:`2px solid ${color}` }}>{item}</div>
                   ))}
                 </div>
               ))}
             </div>
             <div style={{ marginTop:14, display:'flex', gap:16, flexWrap:'wrap' }}>
-              <div style={{ background:'var(--bg-alt)', border:'1px solid var(--border)', borderRadius:8, padding:'10px 16px' }}>
+              <div style={{ background:'var(--bg-alt)', border:'1px solid var(--border)', borderRadius:14, padding:'10px 16px' }}>
                 <p style={{ fontSize:11, color:'var(--text-secondary)', marginBottom:4 }}>AI Recommended Min Score</p>
-                <p style={{ fontSize:22, fontWeight:800, color:'var(--text-primary)', fontFamily:'Space Mono,monospace' }}>{insights.recommended_min_score}%</p>
+                <p style={{ fontSize:22, fontWeight:800, color:'var(--text-primary)', fontFamily:'var(--font-mono)' }}>{insights.recommended_min_score}%</p>
               </div>
-              <div style={{ background:'var(--bg-alt)', border:'1px solid var(--border)', borderRadius:8, padding:'10px 16px' }}>
+              <div style={{ background:'var(--bg-alt)', border:'1px solid var(--border)', borderRadius:14, padding:'10px 16px' }}>
                 <p style={{ fontSize:11, color:'var(--text-secondary)', marginBottom:4 }}>Success Rate</p>
-                <p style={{ fontSize:22, fontWeight:800, color:'#16a34a', fontFamily:'Space Mono,monospace' }}>{insights.success_rate}%</p>
+                <p style={{ fontSize:22, fontWeight:800, color:'var(--green)', fontFamily:'var(--font-mono)' }}>{insights.success_rate}%</p>
               </div>
             </div>
           </div>
@@ -225,8 +225,8 @@ export default function Feedback() {
                   <span style={{ fontSize:13, color:'var(--text-primary)', fontWeight:600 }}>{f.job_title}</span>
                   <span style={{ fontSize:12, color:'var(--text-secondary)' }}> @ {f.company}</span>
                 </div>
-                <span style={{ fontSize:11, color:'var(--text-tertiary)', fontFamily:'Space Mono,monospace' }}>Score: {f.match_score}%</span>
-                <span style={{ fontSize:11, color:'var(--text-tertiary)', fontFamily:'Space Mono,monospace' }}>{new Date(f.submitted_at).toLocaleDateString()}</span>
+                <span style={{ fontSize:11, color:'var(--text-tertiary)', fontFamily:'var(--font-mono)' }}>Score: {f.match_score}%</span>
+                <span style={{ fontSize:11, color:'var(--text-tertiary)', fontFamily:'var(--font-mono)' }}>{new Date(f.submitted_at).toLocaleDateString()}</span>
               </div>
             ))}
           </div>

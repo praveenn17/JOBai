@@ -21,8 +21,8 @@ export function ConfirmProvider({ children }) {
         <div style={{
           position       : 'fixed',
           inset          : 0,
-          background     : 'rgba(15,23,42,0.4)',
-          backdropFilter : 'blur(4px)',
+          background     : 'rgba(28, 12, 5, 0.48)',
+          backdropFilter : 'blur(6px)',
           zIndex         : 'var(--z-modal)',
           display        : 'flex',
           alignItems     : 'center',
@@ -33,9 +33,9 @@ export function ConfirmProvider({ children }) {
           <div style={{
             background  : 'var(--surface)',
             border      : '1px solid var(--border)',
-            borderRadius: 'var(--r-lg)',
-            padding     : 28,
-            maxWidth    : 400,
+            borderRadius: 'var(--r-xl)',
+            padding     : 30,
+            maxWidth    : 420,
             width       : '100%',
             boxShadow   : 'var(--shadow-xl)',
             animation   : 'popIn 0.2s var(--ease-out)',

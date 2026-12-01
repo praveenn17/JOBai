@@ -1,6 +1,6 @@
 /**
  * Layout.jsx — Application shell
- * Light-theme sidebar navigation with responsive collapse.
+ * Warm cream sidebar with orange gradient active-item pill + floating blurred top bar pill.
  */
 import React, { useState, useEffect } from 'react';
 import {
@@ -8,7 +8,7 @@ import {
   LogOut, Menu, X, Zap, Settings, Brain, WifiOff, Shield, BarChart2,
   Scissors, CheckCircle, FileOutput, ScanSearch, ChevronLeft,
 } from 'lucide-react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import useAuthStore from '../store/authStore';
 import { useToast } from './Toast';
 import api from '../services/api';
@@ -63,19 +63,29 @@ const NAV_GROUPS = [
 ];
 
 export default function Layout() {
-  const [open, setOpen]       = useState(true);
+  const [open, setOpen]       = useState(() => (typeof window !== 'undefined' ? window.innerWidth >= 1024 : true));
+  const [isMobile, setIsMobile] = useState(() => (typeof window !== 'undefined' ? window.innerWidth < 1024 : false));
   const [serverOk, setServerOk] = useState(true);
   const { user, logout }      = useAuthStore();
   const navigate              = useNavigate();
+  const location              = useLocation();
   const toast                 = useToast();
 
-  // Collapse on mobile
+  // Responsive sidebar state
   useEffect(() => {
-    const handle = () => setOpen(window.innerWidth >= 1024);
-    handle();
+    const handle = () => {
+      const mobile = window.innerWidth < 1024;
+      setIsMobile(mobile);
+      setOpen(!mobile);
+    };
     window.addEventListener('resize', handle);
     return () => window.removeEventListener('resize', handle);
   }, []);
+
+  // Close mobile drawer when navigating
+  useEffect(() => {
+    if (isMobile) setOpen(false);
+  }, [location.pathname, isMobile]);
 
   // Health check
   useEffect(() => {
@@ -94,61 +104,74 @@ export default function Layout() {
 
   const initials = user?.name ? user.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase() : 'U';
 
+  const currentNav = NAV_GROUPS.flatMap(g => g.items).find(item =>
+    item.exact ? location.pathname === item.to : location.pathname.startsWith(item.to)
+  );
+
+  const sidebarWidth = isMobile ? (open ? 256 : 0) : (open ? 248 : 74);
+
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', background: 'var(--bg)' }}>
+    <div style={{ display: 'flex', minHeight: '100vh', background: 'var(--cream)' }}>
 
-      {/* ── Mobile overlay ── */}
-      {!open && window.innerWidth < 1024 ? null : null}
+      {/* Mobile drawer backdrop */}
+      {isMobile && open && (
+        <div
+          className="warm-sidebar-mobile-backdrop is-open"
+          onClick={() => setOpen(false)}
+        />
+      )}
 
-      {/* ── Sidebar ── */}
-      <aside style={{
-        width           : open ? 240 : 68,
-        transition      : 'width 0.25s var(--ease-out)',
-        background      : 'var(--surface)',
-        borderRight     : '1px solid var(--border)',
-        display         : 'flex',
-        flexDirection   : 'column',
-        flexShrink      : 0,
-        position        : 'sticky',
-        top             : 0,
-        height          : '100vh',
-        overflow        : 'hidden',
-        zIndex          : 'var(--z-sticky)',
-        boxShadow       : 'var(--shadow-sm)',
-      }}>
-
+      {/* ── Cream Sidebar ── */}
+      <aside
+        className="warm-sidebar-desktop"
+        style={{
+          width        : sidebarWidth,
+          transition   : 'width 0.25s var(--ease-out), transform 0.25s var(--ease-out)',
+          background   : 'var(--surface)',
+          borderRight  : open || !isMobile ? '1px solid var(--border)' : 'none',
+          display      : 'flex',
+          flexDirection: 'column',
+          flexShrink   : 0,
+          position     : isMobile ? 'fixed' : 'sticky',
+          top          : 0,
+          height       : '100vh',
+          overflow     : 'hidden',
+          zIndex       : isMobile ? 450 : 'var(--z-sticky)',
+          boxShadow    : isMobile && open ? 'var(--shadow-xl)' : 'var(--shadow-sm)',
+        }}
+      >
         {/* Logo */}
         <div style={{
-          padding        : '18px 14px',
-          display        : 'flex',
-          alignItems     : 'center',
-          justifyContent : open ? 'space-between' : 'center',
-          borderBottom   : '1px solid var(--border)',
-          gap            : 10,
-          minHeight      : 64,
+          padding       : '18px 16px',
+          display       : 'flex',
+          alignItems    : 'center',
+          justifyContent: open ? 'space-between' : 'center',
+          borderBottom  : '1px solid var(--border)',
+          gap           : 10,
+          minHeight     : 68,
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, overflow: 'hidden' }}>
             <div style={{
-              width         : 34,
-              height        : 34,
+              width         : 36,
+              height        : 36,
               borderRadius  : 'var(--r-sm)',
-              background    : 'linear-gradient(135deg, var(--accent) 0%, #7c3aed 100%)',
+              background    : 'var(--grad-orange)',
               display       : 'flex',
               alignItems    : 'center',
               justifyContent: 'center',
               flexShrink    : 0,
               boxShadow     : 'var(--shadow-accent)',
             }}>
-              <Zap size={16} color="#fff" fill="#fff" />
+              <Zap size={17} color="#fff" fill="#fff" />
             </div>
             {open && (
               <span style={{
-                fontFamily  : 'var(--font-heading)',
-                fontWeight  : 800,
-                fontSize    : 17,
-                color       : 'var(--text-primary)',
-                whiteSpace  : 'nowrap',
-                letterSpacing: '-0.02em',
+                fontFamily   : 'var(--font-heading)',
+                fontWeight   : 800,
+                fontSize     : 18,
+                color        : 'var(--text-primary)',
+                whiteSpace   : 'nowrap',
+                letterSpacing: '-0.03em',
               }}>
                 JobAI
               </span>
@@ -157,25 +180,29 @@ export default function Layout() {
           {open && (
             <button
               onClick={() => setOpen(false)}
-              style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-tertiary)', padding: 4, borderRadius: 'var(--r-xs)', display: 'flex' }}
+              aria-label="Collapse sidebar"
+              style={{
+                background: 'var(--cream)', border: '1px solid var(--border)', cursor: 'pointer',
+                color: 'var(--text-secondary)', padding: 5, borderRadius: 'var(--r-pill)', display: 'flex',
+              }}
             >
-              <ChevronLeft size={16} />
+              <ChevronLeft size={15} />
             </button>
           )}
         </div>
 
         {/* Nav groups */}
-        <nav style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', padding: '12px 8px' }}>
+        <nav style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', padding: '14px 10px' }}>
           {NAV_GROUPS.map(group => (
-            <div key={group.label} style={{ marginBottom: 8 }}>
+            <div key={group.label} style={{ marginBottom: 10 }}>
               {open && (
                 <div style={{
-                  fontSize    : 10,
-                  fontWeight  : 700,
-                  letterSpacing: '0.08em',
+                  fontSize     : 10,
+                  fontWeight   : 700,
+                  letterSpacing: '0.09em',
                   textTransform: 'uppercase',
-                  color       : 'var(--text-tertiary)',
-                  padding     : '8px 10px 4px',
+                  color        : 'var(--text-tertiary)',
+                  padding      : '8px 12px 4px',
                 }}>
                   {group.label}
                 </div>
@@ -190,36 +217,26 @@ export default function Layout() {
                     display       : 'flex',
                     alignItems    : 'center',
                     gap           : 10,
-                    padding       : open ? '8px 10px' : '10px',
+                    padding       : open ? '9px 14px' : '10px',
                     justifyContent: open ? 'flex-start' : 'center',
-                    borderRadius  : 'var(--r-sm)',
+                    borderRadius  : 'var(--r-pill)',
                     textDecoration: 'none',
                     cursor        : 'pointer',
                     transition    : 'all var(--t-fast) var(--ease-out)',
-                    background    : isActive ? 'var(--accent-light)' : 'transparent',
-                    color         : isActive ? 'var(--accent)' : 'var(--text-secondary)',
-                    fontWeight    : isActive ? 600 : 400,
-                    marginBottom  : 1,
-                    border        : `1px solid ${isActive ? 'var(--accent-mid)' : 'transparent'}`,
+                    background    : isActive ? 'var(--grad-orange)' : 'transparent',
+                    color         : isActive ? '#FFFFFF' : 'var(--text-secondary)',
+                    fontWeight    : isActive ? 700 : 500,
+                    marginBottom  : 3,
+                    boxShadow     : isActive ? '0 6px 16px rgba(242, 99, 15, 0.25)' : 'none',
                   })}
-                  onMouseEnter={e => {
-                    if (!e.currentTarget.style.background.includes('accent-light')) {
-                      e.currentTarget.style.background = 'var(--bg-alt)';
-                    }
-                  }}
-                  onMouseLeave={e => {
-                    if (!e.currentTarget.style.background.includes('accent-light')) {
-                      e.currentTarget.style.background = 'transparent';
-                    }
-                  }}
                 >
                   <Icon size={16} style={{ flexShrink: 0 }} />
                   {open && (
                     <span style={{
-                      fontFamily : 'var(--font-body)',
-                      fontSize   : 13.5,
-                      whiteSpace : 'nowrap',
-                      overflow   : 'hidden',
+                      fontFamily  : 'var(--font-body)',
+                      fontSize    : 13.5,
+                      whiteSpace  : 'nowrap',
+                      overflow    : 'hidden',
                       textOverflow: 'ellipsis',
                     }}>
                       {label}
@@ -232,7 +249,7 @@ export default function Layout() {
         </nav>
 
         {/* User / logout */}
-        <div style={{ padding: '10px 8px', borderTop: '1px solid var(--border)' }}>
+        <div style={{ padding: '12px 10px', borderTop: '1px solid var(--border)' }}>
           <button
             onClick={handleLogout}
             title="Logout"
@@ -240,9 +257,9 @@ export default function Layout() {
               display       : 'flex',
               alignItems    : 'center',
               gap           : 10,
-              padding       : open ? '9px 10px' : '10px',
+              padding       : open ? '8px 12px' : '10px',
               justifyContent: open ? 'flex-start' : 'center',
-              borderRadius  : 'var(--r-sm)',
+              borderRadius  : 'var(--r-pill)',
               cursor        : 'pointer',
               border        : '1px solid transparent',
               background    : 'transparent',
@@ -253,12 +270,11 @@ export default function Layout() {
             onMouseEnter={e => { e.currentTarget.style.background = 'var(--red-bg)'; e.currentTarget.style.borderColor = 'var(--red-border)'; e.currentTarget.style.color = 'var(--red)'; }}
             onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.borderColor = 'transparent'; e.currentTarget.style.color = 'var(--text-secondary)'; }}
           >
-            {/* Avatar */}
             <div style={{
-              width         : 30,
-              height        : 30,
+              width         : 32,
+              height        : 32,
               borderRadius  : '50%',
-              background    : 'linear-gradient(135deg, var(--accent) 0%, #7c3aed 100%)',
+              background    : 'var(--grad-orange)',
               display       : 'flex',
               alignItems    : 'center',
               justifyContent: 'center',
@@ -266,13 +282,14 @@ export default function Layout() {
               fontSize      : 12,
               fontWeight    : 700,
               color         : '#fff',
+              boxShadow     : '0 3px 10px rgba(242, 99, 15, 0.24)',
             }}>
               {initials}
             </div>
             {open && (
               <>
                 <div style={{ flex: 1, textAlign: 'left', overflow: 'hidden' }}>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     {user?.name}
                   </div>
                   <div style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>Logout</div>
@@ -285,121 +302,158 @@ export default function Layout() {
       </aside>
 
       {/* ── Main area ── */}
-      <main style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, overflow: 'hidden' }}>
+      <main style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
 
-        {/* Top bar */}
-        <div style={{
-          height         : 58,
-          background     : 'var(--surface)',
-          borderBottom   : '1px solid var(--border)',
-          display        : 'flex',
-          alignItems     : 'center',
-          justifyContent : 'space-between',
-          padding        : '0 20px',
-          position       : 'sticky',
-          top            : 0,
-          zIndex         : 'var(--z-sticky)',
-          boxShadow      : 'var(--shadow-xs)',
-          gap            : 12,
+        {/* Floating centered pill navbar */}
+        <header style={{
+          position: 'sticky',
+          top     : 0,
+          zIndex  : 'var(--z-sticky)',
+          padding : '14px 20px 4px',
+          pointerEvents: 'none',
         }}>
-          {/* Toggle / menu */}
-          <button
-            onClick={() => setOpen(o => !o)}
+          <div
+            className="warm-floating-nav"
             style={{
-              background  : 'none',
-              border      : '1px solid var(--border)',
-              cursor      : 'pointer',
-              color       : 'var(--text-secondary)',
-              display     : 'flex',
-              padding     : 7,
-              borderRadius: 'var(--r-sm)',
-              transition  : 'all var(--t-fast)',
-              flexShrink  : 0,
+              maxWidth      : 1120,
+              margin        : '0 auto',
+              minHeight     : 52,
+              background    : 'rgba(255, 253, 249, 0.84)',
+              backdropFilter: 'blur(16px)',
+              WebkitBackdropFilter: 'blur(16px)',
+              border        : '1px solid rgba(58, 26, 10, 0.12)',
+              borderRadius  : 'var(--r-pill)',
+              display       : 'flex',
+              alignItems    : 'center',
+              justifyContent: 'space-between',
+              padding       : '6px 14px 6px 10px',
+              boxShadow     : 'var(--shadow-md)',
+              gap           : 10,
+              pointerEvents : 'auto',
             }}
-            onMouseEnter={e => { e.currentTarget.style.background = 'var(--bg-alt)'; e.currentTarget.style.borderColor = 'var(--border-strong)'; }}
-            onMouseLeave={e => { e.currentTarget.style.background = 'none'; e.currentTarget.style.borderColor = 'var(--border)'; }}
           >
-            {open ? <X size={16} /> : <Menu size={16} />}
-          </button>
+            {/* Left: Menu toggle + current section pill */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+              <button
+                onClick={() => setOpen(o => !o)}
+                aria-label="Toggle navigation"
+                style={{
+                  background  : 'var(--cream)',
+                  border      : '1px solid var(--border)',
+                  cursor      : 'pointer',
+                  color       : 'var(--text-primary)',
+                  display     : 'flex',
+                  alignItems  : 'center',
+                  justifyContent: 'center',
+                  width       : 34,
+                  height      : 34,
+                  borderRadius: 'var(--r-pill)',
+                  transition  : 'all var(--t-fast)',
+                  flexShrink  : 0,
+                }}
+                onMouseEnter={e => { e.currentTarget.style.background = 'var(--peach-100)'; e.currentTarget.style.borderColor = 'var(--orange-400)'; }}
+                onMouseLeave={e => { e.currentTarget.style.background = 'var(--cream)'; e.currentTarget.style.borderColor = 'var(--border)'; }}
+              >
+                {open ? <X size={15} /> : <Menu size={15} />}
+              </button>
 
-          {/* Right side */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1, justifyContent: 'flex-end' }}>
-            {/* Email verification banner */}
-            {user?.email_verified === 0 && (
-              <div style={{
-                display    : 'flex',
-                alignItems : 'center',
-                gap        : 8,
-                background : 'var(--yellow-bg)',
-                border     : '1px solid var(--yellow-border)',
-                borderRadius: 'var(--r-sm)',
-                padding    : '4px 12px',
-              }}>
-                <span style={{ fontSize: 12, color: 'var(--yellow)' }}>Email not verified</span>
-                <button
-                  onClick={async () => {
-                    try {
-                      await api.post(ENDPOINTS.auth.resendVerification);
-                      toast.success('Verification email sent!');
-                    } catch (e) {
-                      toast.error(e.response?.data?.error || 'Failed to resend.');
-                    }
-                  }}
-                  style={{
-                    background    : 'none',
-                    border        : 'none',
-                    color         : 'var(--yellow)',
-                    fontSize      : 12,
-                    cursor        : 'pointer',
-                    textDecoration: 'underline',
-                    padding       : 0,
-                    fontWeight    : 600,
-                  }}
-                >
-                  Resend
-                </button>
-              </div>
-            )}
-
-            {/* Notification bell */}
-            <NotificationBell />
-
-            {/* Server status */}
-            <div style={{
-              display    : 'flex',
-              alignItems : 'center',
-              gap        : 6,
-              background : serverOk ? 'var(--green-bg)' : 'var(--red-bg)',
-              border     : `1px solid ${serverOk ? 'var(--green-border)' : 'var(--red-border)'}`,
-              borderRadius: 'var(--r-pill)',
-              padding    : '4px 10px',
-            }}>
-              {serverOk ? (
-                <>
-                  <div style={{
-                    width: 7, height: 7, borderRadius: '50%', background: 'var(--green)',
-                    boxShadow: '0 0 6px var(--green)',
-                    animation: 'pulseRing 2s ease infinite',
-                  }} />
-                  <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--green)', fontFamily: 'var(--font-mono)' }}>AI Online</span>
-                </>
-              ) : (
-                <>
-                  <WifiOff size={12} color="var(--red)" />
-                  <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--red)', fontFamily: 'var(--font-mono)' }}>Offline</span>
-                </>
+              {currentNav && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 7, minWidth: 0 }}>
+                  <span style={{
+                    fontSize     : 13.5,
+                    fontWeight   : 700,
+                    color        : 'var(--text-primary)',
+                    letterSpacing: '-0.02em',
+                    whiteSpace   : 'nowrap',
+                    overflow     : 'hidden',
+                    textOverflow : 'ellipsis',
+                  }}>
+                    {currentNav.label}
+                  </span>
+                </div>
               )}
             </div>
-          </div>
-        </div>
 
-        {/* Page content */}
-        <div style={{
-          flex      : 1,
-          padding   : 'var(--sp-6)',
-          overflowY : 'auto',
-          animation : 'fadeIn 0.2s var(--ease-out)',
-        }}>
+            {/* Right: verification + notification + status pill */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
+              {user?.email_verified === 0 && (
+                <div style={{
+                  display     : 'flex',
+                  alignItems  : 'center',
+                  gap         : 8,
+                  background  : 'var(--yellow-bg)',
+                  border      : '1px solid var(--yellow-border)',
+                  borderRadius: 'var(--r-pill)',
+                  padding     : '4px 12px',
+                }}>
+                  <span style={{ fontSize: 12, color: 'var(--yellow)', fontWeight: 600 }}>Email unverified</span>
+                  <button
+                    onClick={async () => {
+                      try {
+                        await api.post(ENDPOINTS.auth.resendVerification);
+                        toast.success('Verification email sent!');
+                      } catch (e) {
+                        toast.error(e.response?.data?.error || 'Failed to resend.');
+                      }
+                    }}
+                    style={{
+                      background    : 'none',
+                      border        : 'none',
+                      color         : 'var(--orange-500)',
+                      fontSize      : 12,
+                      cursor        : 'pointer',
+                      textDecoration: 'underline',
+                      padding       : 0,
+                      fontWeight    : 700,
+                    }}
+                  >
+                    Resend
+                  </button>
+                </div>
+              )}
+
+              <NotificationBell />
+
+              <div style={{
+                display     : 'flex',
+                alignItems  : 'center',
+                gap         : 6,
+                background  : serverOk ? 'var(--green-bg)' : 'var(--red-bg)',
+                border      : `1px solid ${serverOk ? 'var(--green-border)' : 'var(--red-border)'}`,
+                borderRadius: 'var(--r-pill)',
+                padding     : '5px 12px',
+              }}>
+                {serverOk ? (
+                  <>
+                    <div style={{
+                      width: 7, height: 7, borderRadius: '50%', background: 'var(--green)',
+                      animation: 'pulseRing 2s ease infinite',
+                    }} />
+                    <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--green)', fontFamily: 'var(--font-mono)' }}>AI Online</span>
+                  </>
+                ) : (
+                  <>
+                    <WifiOff size={12} color="var(--red)" />
+                    <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--red)', fontFamily: 'var(--font-mono)' }}>Offline</span>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+        </header>
+
+        {/* Page content with soft route fade */}
+        <div
+          key={location.pathname}
+          className="route-stage warm-main-pad"
+          style={{
+            flex     : 1,
+            padding  : '22px 28px 40px',
+            maxWidth : 1220,
+            width    : '100%',
+            margin   : '0 auto',
+          }}
+        >
           <Outlet />
         </div>
       </main>

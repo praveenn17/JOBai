@@ -176,14 +176,21 @@ export default function JobMatcher() {
   return (
     <div>
       {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 20 }}>
+      <div className="warm-page-header" style={{ marginBottom: 20 }}>
         <SectionTitle sub="Paste up to 10 job descriptions. AI analyzes each against your resume and rates match quality.">
           AI Job Matcher
         </SectionTitle>
         {preloadJobId && (
-          <Btn variant="ghost" size="sm" onClick={() => navigate('/discover')}>
-            <ArrowLeft size={14} /> Back to Feed
-          </Btn>
+          <div className="warm-header-actions">
+            <Btn
+              variant="ghost"
+              size="sm"
+              onClick={() => navigate('/discover')}
+              style={{ height: 44, padding: '0 18px', borderRadius: 999, alignSelf: 'center', flexShrink: 0 }}
+            >
+              <ArrowLeft size={14} /> Back to Feed
+            </Btn>
+          </div>
         )}
       </div>
 
@@ -219,17 +226,17 @@ export default function JobMatcher() {
         {jobs.map((job, i) => (
           <Card key={i}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-              <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-secondary)', fontFamily: 'Space Mono,monospace' }}>
+              <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)' }}>
                 JOB #{i + 1}
                 {preloadedInfo && i === 0 && (
-                  <span style={{ marginLeft: 8, fontSize: 11, color: 'var(--accent)', fontFamily: 'Syne,sans-serif', fontWeight: 500 }}>
+                  <span style={{ marginLeft: 8, fontSize: 11, color: 'var(--accent)', fontFamily: 'var(--font-body)', fontWeight: 600 }}>
                     (pre-loaded from feed)
                   </span>
                 )}
               </span>
               {jobs.length > 1 && <Btn variant="danger" size="sm" onClick={() => removeJob(i)}><Trash2 size={13} /></Btn>}
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
+            <div className="resp-grid-2" style={{ marginBottom: 12 }}>
               <Input label="Job Title *" placeholder="Frontend Developer" value={job.title} onChange={e => updateJob(i, 'title', e.target.value)} />
               <Input label="Company" placeholder="Google" value={job.company} onChange={e => updateJob(i, 'company', e.target.value)} />
             </div>
@@ -290,7 +297,7 @@ export default function JobMatcher() {
       {/* ── Results ───────────────────────────────────────────────────── */}
       {results.length > 0 && (
         <div>
-          <h2 style={{ fontFamily: 'Syne,sans-serif', fontWeight: 700, fontSize: 18, color: 'var(--text-primary)', marginBottom: 16 }}>
+          <h2 style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: 18, color: 'var(--text-primary)', marginBottom: 16 }}>
             Analysis Results — {results.filter(r => r.status === 'auto_apply').length} AUTO APPLY
             · {results.filter(r => r.status === 'ask_user').length} ASK USER
             · {results.filter(r => r.status === 'skipped').length} Skipped
@@ -447,7 +454,7 @@ export default function JobMatcher() {
                           <div style={{ marginBottom: 14 }}>
                             <p style={{ fontSize: 12, color: 'var(--text-secondary)', fontWeight: 700, marginBottom: 8, textTransform: 'uppercase' }}>Tailored Resume Preview</p>
                             <div style={{ background: 'var(--bg-alt)', border: '1px solid var(--border)', borderRadius: 8, padding: 14, maxHeight: 240, overflowY: 'auto' }}>
-                              <pre style={{ fontFamily: 'Space Mono,monospace', fontSize: 11, color: 'var(--text-primary)', whiteSpace: 'pre-wrap', margin: 0 }}>
+                              <pre style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-primary)', whiteSpace: 'pre-wrap', margin: 0 }}>
                                 {tailored[res.job_id] || applyResults[res.job_id]?.tailored_resume}
                               </pre>
                             </div>
@@ -464,10 +471,10 @@ export default function JobMatcher() {
                               value={activeJobId === res.job_id ? question : ''}
                               onChange={e => { setQuestion(e.target.value); setActiveJobId(res.job_id); }}
                               placeholder="e.g. Why should we hire you?"
-                              style={{ flex: 1, minWidth: 200, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, padding: '8px 12px', color: 'var(--text-primary)', fontSize: 13, fontFamily: 'Syne,sans-serif', outline: 'none' }}
+                              style={{ flex: 1, minWidth: 200, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: '8px 12px', color: 'var(--text-primary)', fontSize: 13, fontFamily: 'var(--font-body)', outline: 'none' }}
                             />
                             <select value={personality} onChange={e => setPersonality(e.target.value)}
-                              style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, padding: '8px 12px', color: 'var(--text-primary)', fontSize: 12, fontFamily: 'Syne,sans-serif', outline: 'none', cursor: 'pointer', colorScheme: 'light' }}>
+                              style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: '8px 12px', color: 'var(--text-primary)', fontSize: 12, fontFamily: 'var(--font-body)', outline: 'none', cursor: 'pointer', colorScheme: 'light' }}>
                               <option value="formal_confident">Formal + Confident (Default)</option>
                               <option value="formal">Formal</option>
                               <option value="confident">Confident</option>
@@ -478,9 +485,9 @@ export default function JobMatcher() {
                             </Btn>
                           </div>
                           {answer && activeJobId === res.job_id && (
-                            <div style={{ background: 'var(--accent-subtle)', border: '1px solid var(--border)', borderRadius: 8, padding: 12 }}>
+                            <div style={{ background: 'var(--accent-subtle)', border: '1px solid var(--peach-200)', borderRadius: 12, padding: 12 }}>
                               <p style={{ fontSize: 13, color: 'var(--text-primary)', lineHeight: 1.7 }}>{answer}</p>
-                              <p style={{ fontSize: 11, color: 'var(--text-tertiary)', marginTop: 6, fontFamily: 'Space Mono,monospace' }}>Tone: {personality.replace('_', ' ')}</p>
+                              <p style={{ fontSize: 11, color: 'var(--text-tertiary)', marginTop: 6, fontFamily: 'var(--font-mono)' }}>Tone: {personality.replace('_', ' ')}</p>
                             </div>
                           )}
                         </div>
