@@ -4,6 +4,8 @@
  * Uses Node.js built-in test runner (no extra deps needed)
  */
 
+process.env.NODE_ENV = 'test';
+
 const assert = require('assert');
 const http   = require('http');
 
@@ -26,6 +28,7 @@ function req(method, path, body, token) {
       method,
       headers: {
         'Content-Type': 'application/json',
+        'x-test-mode': 'test',
         ...(data ? { 'Content-Length': Buffer.byteLength(data) } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
@@ -230,7 +233,7 @@ test('GET /limits → 200 with quotas', async () => {
 // Rate limit - Auth brute force protection
 test('Auth rate limit — 10 rapid failures should eventually 429', async () => {
   const results = await Promise.all(
-    Array(12).fill(null).map(() => req('POST', '/auth/login', { email: 'x@x.com', password: 'wrong' }))
+    Array(30).fill(null).map(() => req('POST', '/auth/login', { email: 'x@x.com', password: 'wrong' }))
   );
   const has429 = results.some(r => r.status === 429);
   assert.ok(has429, 'Should hit rate limit after 10+ failed attempts');

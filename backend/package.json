@@ -9,7 +9,7 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
-    "test": "node tests/api.test.js",
+    "test": "cross-env NODE_ENV=test node tests/api.test.js && cross-env NODE_ENV=test node tests/jobProviders.test.js",
     "setup": "node src/database/setup.js",
     "db:check": "node src/database/setup.js --check",
     "db:backup": "node src/database/setup.js --backup",
@@ -39,10 +39,12 @@
     "pdf-parse": "^1.1.1",
     "pdfkit": "^0.15.0",
     "playwright": "^1.44.0",
+    "sanitize-html": "^2.18.1",
     "uuid": "^9.0.1",
     "winston": "^3.13.0"
   },
   "devDependencies": {
+    "cross-env": "^10.1.0",
     "nodemon": "^3.1.0"
   }
 }

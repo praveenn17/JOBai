@@ -6,6 +6,11 @@ const { matchJobToResume, tailorResume, discoverJobs } = require('../services/ai
 const { generateDocxFromText } = require('../services/resumeService');
 const { validateJobsArray } = require('../utils/validate');
 const logger = require('../utils/logger');
+const {
+  runDiscoveryOrchestrator,
+  getFeedForUser,
+  actionFeedJob,
+} = require('../services/jobProviders/discoveryOrchestrator');
 
 const router = express.Router();
 
@@ -15,7 +20,9 @@ const { buildUserContext } = require('../utils/buildUserContext');
 // Helper: get active resume for user
 function getActiveResume(userId) {
   const db = getDb();
-  return db.prepare('SELECT * FROM resumes WHERE user_id = ? AND is_active = 1 ORDER BY created_at DESC LIMIT 1').get(userId);
+  const active = db.prepare('SELECT * FROM resumes WHERE user_id = ? AND is_active = 1 ORDER BY created_at DESC LIMIT 1').get(userId);
+  if (active) return active;
+  return db.prepare('SELECT * FROM resumes WHERE user_id = ? ORDER BY created_at DESC LIMIT 1').get(userId);
 }
 
 // Helper: get AI-recommended match threshold from learning system (default 50 per spec)
@@ -129,12 +136,17 @@ router.post('/analyze', authMiddleware, async (req, res) => {
         continue;
       }
 
-      // Check if already applied
+      // Check if already applied (applications is single source of truth)
       const alreadyApplied = db.prepare(`
         SELECT a.id FROM applications a
         JOIN jobs j ON a.job_id = j.id
-        WHERE j.apply_url = ? AND a.user_id = ? AND a.status = 'applied'
-      `).get(apply_url, req.user.id);
+        WHERE a.user_id = ? AND a.status = 'applied'
+          AND (
+            (j.apply_url IS NOT NULL AND j.apply_url != '' AND j.apply_url = ?)
+            OR (j.job_listing_id IS NOT NULL AND j.job_listing_id = ?)
+            OR (j.id = ?)
+          )
+      `).get(req.user.id, apply_url || '', job.job_listing_id || '', job.job_id || job.id || '');
 
       if (alreadyApplied) {
         results.push({ title, apply_url, status: 'skipped', reason: 'Already applied to this job.' });
@@ -273,6 +285,8 @@ router.post('/:id/tailor', authMiddleware, async (req, res) => {
   }
 });
 
+
+
 // GET /api/jobs - list all jobs
 router.get('/', authMiddleware, (req, res) => {
   try {
@@ -313,106 +327,103 @@ router.post('/:id/reject', authMiddleware, (req, res) => {
   }
 });
 
-// POST /api/jobs/discover - AI job discovery based on preferences
+// POST /api/jobs/discover - Real job discovery using orchestrator (Remotive & Adzuna)
 router.post('/discover', authMiddleware, async (req, res) => {
   try {
     const db = getDb();
     const resume = getActiveResume(req.user.id);
-    if (!resume || !resume.parsed_text) {
-      return res.status(400).json({ error: 'Upload your resume first.' });
+    const profile = db.prepare('SELECT * FROM user_profiles WHERE user_id = ?').get(req.user.id);
+    if ((!resume || !resume.parsed_text) && !profile) {
+      return res.status(400).json({ error: 'Please upload your resume or complete your profile first.' });
     }
 
-    const prefs = db.prepare('SELECT * FROM user_preferences WHERE user_id = ?').get(req.user.id);
-    const result = await discoverJobs(resume.parsed_text, prefs || {});
-
-    // Store recommended roles as discovered job cards
-    const stored = [];
-    for (const role of (result.recommended_roles || [])) {
-      const djId = uuidv4();
-      try {
-        db.prepare(`
-          INSERT OR IGNORE INTO discovered_jobs
-            (id, user_id, title, company, description, match_estimate, reason, source, status)
-          VALUES (?, ?, ?, ?, ?, ?, ?, 'ai_discovery', 'pending')
-        `).run(djId, req.user.id, role.title, 'Various Companies',
-               `Keywords: ${(role.keywords_to_use || []).join(', ')}`,
-               role.match_estimate || 80, role.reason);
-        stored.push({ id: djId, ...role });
-      } catch {}
-    }
+    const result = await runDiscoveryOrchestrator(req.user.id);
 
     db.prepare('INSERT INTO logs (id, user_id, type, action, details, status) VALUES (?, ?, ?, ?, ?, ?)')
-      .run(uuidv4(), req.user.id, 'discovery', 'discover_jobs',
-           `AI discovery: ${stored.length} roles stored`, 'success');
+      .run(uuidv4(), req.user.id, 'job_discovery', 'discover_jobs',
+           `Job discovery: ${result.stored_count} live listings synchronized`, 'success');
 
-    const discovered = stored;
     res.json({
-      ...result,
-      stored_count: stored.length,
-      discovered,
-      message: `${discovered.length} job leads generated.`,
-      disclaimer: 'These are AI-generated suggestions based on your profile, not live job board listings. Verify each opportunity before applying.',
+      stored_count: result.stored_count,
+      discovered: result.discovered,
+      search_queries: result.search_queries,
+      tips: result.tips,
+      message: result.message,
     });
   } catch (err) {
+    logger.error('Job discovery error', { error: err.message });
     res.status(500).json({ error: err.message });
   }
 });
 
-// GET /api/jobs/discovered - get pending discovered job cards (Feature 2 feed)
+// GET /api/jobs/discovered - get discovered job cards by status
 router.get('/discovered', authMiddleware, (req, res) => {
   try {
-    const db = getDb();
-    const { status = 'pending' } = req.query;
-    const jobs = db.prepare(
-      'SELECT * FROM discovered_jobs WHERE user_id = ? AND status = ? ORDER BY discovered_at DESC'
-    ).all(req.user.id, status);
-    const pendingCount = db.prepare(
-      "SELECT COUNT(*) as count FROM discovered_jobs WHERE user_id = ? AND status = 'pending'"
-    ).get(req.user.id).count;
-    res.json({ jobs, pending_count: pendingCount });
+    const { status = 'pending', page = 1, limit = 25, search = '' } = req.query;
+    const feed = getFeedForUser(req.user.id, { status, page, limit, search });
+    res.json({
+      jobs: feed.jobs,
+      pending_count: feed.pending_count,
+      total: feed.total,
+    });
   } catch (err) {
+    logger.error('Get discovered jobs error', { error: err.message });
     res.status(500).json({ error: err.message });
+  }
+});
+
+// GET /api/jobs/discovered/rejected-list - get rejected discovered jobs
+router.get('/discovered/rejected-list', authMiddleware, (req, res) => {
+  try {
+    const feed = getFeedForUser(req.user.id, { status: 'rejected', limit: 100 });
+    res.json({ jobs: feed.jobs });
+  } catch (err) {
+    logger.error('Get rejected jobs error', { error: err.message });
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// POST /api/jobs/discovered/:id/restore - restore a rejected discovered job back to pending
+router.post('/discovered/:id/restore', authMiddleware, (req, res) => {
+  try {
+    const result = actionFeedJob(req.user.id, req.params.id, 'restore');
+    return res.json(result);
+  } catch (err) {
+    logger.error('Restore discovered job error', { error: err.message });
+    res.status(err.status || 500).json({ error: err.message });
   }
 });
 
 // POST /api/jobs/discovered/:id/action - apply or reject a discovered job
-router.post('/discovered/:id/action', authMiddleware, async (req, res) => {
+router.post('/discovered/:id/action', authMiddleware, (req, res) => {
   try {
-    const { action, description, apply_url } = req.body; // action: 'apply' | 'reject'
+    const { action, description, apply_url } = req.body;
+    if (!action || !['apply', 'reject', 'save'].includes(action)) {
+      return res.status(400).json({ error: "action must be 'apply', 'reject', or 'save'" });
+    }
+
+    const result = actionFeedJob(req.user.id, req.params.id, action, { description, apply_url });
+    return res.json(result);
+  } catch (err) {
+    logger.error('Action discovered job error', { error: err.message });
+    return res.status(err.status || 500).json({ error: err.message });
+  }
+});
+
+// GET /api/jobs/:id - get a single job by ID (must be LAST to avoid shadowing specific routes)
+router.get('/:id', authMiddleware, (req, res) => {
+  try {
     const db = getDb();
-
-    const dj = db.prepare('SELECT * FROM discovered_jobs WHERE id = ? AND user_id = ?')
+    const job = db.prepare('SELECT * FROM jobs WHERE id = ? AND user_id = ?')
       .get(req.params.id, req.user.id);
-    if (!dj) return res.status(404).json({ error: 'Discovered job not found.' });
-
-    if (action === 'reject') {
-      db.prepare("UPDATE discovered_jobs SET status = 'rejected', actioned_at = CURRENT_TIMESTAMP WHERE id = ? AND user_id = ?")
-        .run(dj.id, req.user.id);
-      if (apply_url || dj.apply_url) {
-        db.prepare('INSERT OR IGNORE INTO rejected_jobs (id, user_id, apply_url, job_title) VALUES (?,?,?,?)')
-          .run(uuidv4(), req.user.id, apply_url || dj.apply_url, dj.title);
+    if (!job) return res.status(404).json({ error: 'Job not found.' });
+    res.json({
+      job: {
+        ...job,
+        skills_matched:       JSON.parse(job.skills_matched       || '{}'),
+        missing_requirements: JSON.parse(job.missing_requirements || '[]'),
       }
-      return res.json({ message: 'Job rejected. Will not appear again.' });
-    }
-
-    if (action === 'apply') {
-      // Save as a job to analyze
-      const jobId = uuidv4();
-      const jobDesc = description || dj.description || dj.title;
-      const jobUrl = apply_url || dj.apply_url || '';
-
-      db.prepare(`
-        INSERT OR IGNORE INTO jobs (id, user_id, title, company, description, apply_url, source, status)
-        VALUES (?, ?, ?, ?, ?, ?, 'discovery', 'pending')
-      `).run(jobId, req.user.id, dj.title, dj.company || 'Various', jobDesc, jobUrl);
-
-      db.prepare("UPDATE discovered_jobs SET status = 'applied', actioned_at = CURRENT_TIMESTAMP WHERE id = ? AND user_id = ?")
-        .run(dj.id, req.user.id);
-
-      return res.json({ message: 'Job added to matcher. Go to Job Matcher to analyze and apply.', job_id: jobId });
-    }
-
-    res.status(400).json({ error: "action must be 'apply' or 'reject'" });
+    });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

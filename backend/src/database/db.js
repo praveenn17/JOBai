@@ -417,8 +417,24 @@ function setupDatabase() {
   console.log('✅ Database schema initialised');
 
   runMigrations(database);
+  cleanupStaleSyncLogs(database);
 
   return database;
+}
+
+function cleanupStaleSyncLogs(database) {
+  try {
+    const info = database.prepare(`
+      UPDATE job_sync_logs
+      SET status = 'failed', error_message = 'Interrupted by server restart', completed_at = CURRENT_TIMESTAMP
+      WHERE status = 'in_progress'
+    `).run();
+    if (info.changes > 0) {
+      console.log(`[DB] Cleaned up ${info.changes} stale in-progress sync logs.`);
+    }
+  } catch (_) {
+    // Table may not exist yet
+  }
 }
 
 // ─── Migration runner ─────────────────────────────────────────────────────────
@@ -736,8 +752,184 @@ const MIGRATIONS = [
       }
     },
   },
+  {
+    id: '012_real_job_providers_pipeline',
+    up(d) {
+      d.exec(`
+        -- 1. Shared Real Job Listings
+        CREATE TABLE IF NOT EXISTS job_listings (
+          id                          TEXT PRIMARY KEY,
+          provider                    TEXT NOT NULL,
+          provider_job_id             TEXT NOT NULL,
+          dedup_key                   TEXT NOT NULL UNIQUE,
+          cross_provider_dedup_key    TEXT NOT NULL,
+          title                       TEXT NOT NULL,
+          company                     TEXT,
+          company_logo                TEXT,
+          location                    TEXT,
+          country                     TEXT,
+          candidate_required_location TEXT,
+          is_remote                   INTEGER DEFAULT 0,
+          work_arrangement            TEXT DEFAULT 'unspecified',
+          employment_type             TEXT DEFAULT 'unspecified',
+          category                    TEXT,
+          salary_min                  REAL,
+          salary_max                  REAL,
+          salary_currency             TEXT,
+          salary_raw                  TEXT,
+          description                 TEXT,
+          description_is_snippet      INTEGER DEFAULT 0,
+          provider_url                TEXT NOT NULL,
+          apply_url                   TEXT,
+          publication_date            DATETIME,
+          source_attribution          TEXT NOT NULL,
+          raw_metadata                TEXT,
+          first_seen_at               DATETIME DEFAULT CURRENT_TIMESTAMP,
+          last_seen_at                DATETIME DEFAULT CURRENT_TIMESTAMP,
+          last_sync_at                DATETIME DEFAULT CURRENT_TIMESTAMP,
+          status                      TEXT DEFAULT 'active',
+          UNIQUE(provider, provider_job_id)
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_job_listings_provider     ON job_listings(provider, provider_job_id);
+        CREATE INDEX IF NOT EXISTS idx_job_listings_cross_dedup  ON job_listings(cross_provider_dedup_key);
+        CREATE INDEX IF NOT EXISTS idx_job_listings_remote       ON job_listings(is_remote, country);
+        CREATE INDEX IF NOT EXISTS idx_job_listings_pubdate      ON job_listings(publication_date DESC);
+        CREATE INDEX IF NOT EXISTS idx_job_listings_status       ON job_listings(status);
+
+        -- 2. User interactions
+        CREATE TABLE IF NOT EXISTS user_job_interactions (
+          id             TEXT PRIMARY KEY,
+          user_id        TEXT NOT NULL,
+          job_listing_id TEXT NOT NULL,
+          is_saved       INTEGER DEFAULT 0,
+          is_rejected    INTEGER DEFAULT 0,
+          match_score    INTEGER DEFAULT NULL,
+          score_version  INTEGER DEFAULT 1,
+          resume_id      TEXT,
+          resume_hash    TEXT,
+          match_details  TEXT,
+          saved_at       DATETIME,
+          rejected_at    DATETIME,
+          scored_at      DATETIME,
+          notes          TEXT,
+          created_at     DATETIME DEFAULT CURRENT_TIMESTAMP,
+          updated_at     DATETIME DEFAULT CURRENT_TIMESTAMP,
+          UNIQUE(user_id, job_listing_id),
+          FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+          FOREIGN KEY (job_listing_id) REFERENCES job_listings(id) ON DELETE RESTRICT,
+          FOREIGN KEY (resume_id) REFERENCES resumes(id) ON DELETE SET NULL
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_user_job_user_filter ON user_job_interactions(user_id, is_rejected, is_saved);
+        CREATE INDEX IF NOT EXISTS idx_user_job_score_ver   ON user_job_interactions(user_id, score_version, scored_at);
+        CREATE INDEX IF NOT EXISTS idx_user_job_listing_id  ON user_job_interactions(job_listing_id);
+      `);
+
+      // 3. Extend jobs table safely
+      const jobCols = d.prepare('PRAGMA table_info(jobs)').all();
+      if (!jobCols.find(c => c.name === 'job_listing_id')) {
+        d.prepare('ALTER TABLE jobs ADD COLUMN job_listing_id TEXT REFERENCES job_listings(id) ON DELETE RESTRICT').run();
+      }
+
+      d.exec(`
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_jobs_user_listing 
+          ON jobs(user_id, job_listing_id) 
+          WHERE job_listing_id IS NOT NULL;
+
+        CREATE INDEX IF NOT EXISTS idx_jobs_listing_id ON jobs(job_listing_id);
+
+        -- 4. Sync logs
+        CREATE TABLE IF NOT EXISTS job_sync_logs (
+          id              TEXT PRIMARY KEY,
+          provider        TEXT NOT NULL,
+          sync_type       TEXT NOT NULL,
+          status          TEXT NOT NULL,
+          items_fetched   INTEGER DEFAULT 0,
+          items_inserted  INTEGER DEFAULT 0,
+          items_updated   INTEGER DEFAULT 0,
+          error_message   TEXT,
+          started_at      DATETIME DEFAULT CURRENT_TIMESTAMP,
+          completed_at    DATETIME,
+          duration_ms     INTEGER
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_sync_logs_provider ON job_sync_logs(provider, started_at DESC);
+
+        -- 5. Daily quotas
+        CREATE TABLE IF NOT EXISTS provider_daily_quotas (
+          provider      TEXT NOT NULL,
+          quota_date    TEXT NOT NULL,
+          call_count    INTEGER DEFAULT 0,
+          daily_limit   INTEGER DEFAULT 250,
+          last_call_at  DATETIME DEFAULT CURRENT_TIMESTAMP,
+          PRIMARY KEY (provider, quota_date)
+        );
+
+        -- 6. Query cache
+        CREATE TABLE IF NOT EXISTS provider_query_cache (
+          id            TEXT PRIMARY KEY,
+          provider      TEXT NOT NULL,
+          query_hash    TEXT NOT NULL UNIQUE,
+          query_params  TEXT NOT NULL,
+          result_count  INTEGER DEFAULT 0,
+          job_ids       TEXT NOT NULL,
+          created_at    DATETIME DEFAULT CURRENT_TIMESTAMP,
+          expires_at    DATETIME NOT NULL
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_query_cache_lookup ON provider_query_cache(provider, query_hash, expires_at);
+
+        -- 7. Data migration: rename discovered_jobs status 'applied' -> 'sent_to_matcher'
+        UPDATE discovered_jobs SET status = 'sent_to_matcher' WHERE status = 'applied';
+
+        -- 8. Data migration: label legacy AI rows in jobs
+        UPDATE jobs SET source = 'legacy_ai_suggestion' WHERE source IN ('discovery', 'ai_discovery');
+      `);
+    },
+  },
 ];
 
+/**
+ * Prunes backup files in the given directory by keeping only the most recent N files.
+ * Deletes older .db files along with any accompanying -shm or -wal files.
+ *
+ * @param {string} dir Directory containing backups
+ * @param {number} [keepN=5] Number of latest backups to retain
+ */
+function pruneBackups(dir, keepN = 5) {
+  try {
+    if (!fs.existsSync(dir)) return;
+    const files = fs.readdirSync(dir)
+      .filter(f => f.startsWith('jobai-') && f.endsWith('.db'))
+      .map(f => {
+        const full = path.join(dir, f);
+        try {
+          return { name: f, full, mtimeMs: fs.statSync(full).mtimeMs };
+        } catch (_) {
+          return null;
+        }
+      })
+      .filter(Boolean)
+      .sort((a, b) => b.mtimeMs - a.mtimeMs); // newest first
+
+    if (files.length > keepN) {
+      const toDelete = files.slice(keepN);
+      for (const item of toDelete) {
+        try {
+          fs.unlinkSync(item.full);
+          if (fs.existsSync(item.full + '-shm')) fs.unlinkSync(item.full + '-shm');
+          if (fs.existsSync(item.full + '-wal')) fs.unlinkSync(item.full + '-wal');
+          console.log(`[DB] Pruned old backup (kept last ${keepN}): ${item.name}`);
+        } catch (err) {
+          console.warn(`[DB] Failed to prune backup ${item.name}: ${err.message}`);
+        }
+      }
+    }
+  } catch (err) {
+    console.warn(`[DB] Backup pruning error: ${err.message}`);
+  }
+}
 
 function runMigrations(database) {
   database.exec(`
@@ -751,16 +943,53 @@ function runMigrations(database) {
     database.prepare('SELECT id FROM schema_migrations').all().map(r => r.id)
   );
 
-  const insert = database.prepare('INSERT OR IGNORE INTO schema_migrations (id) VALUES (?)');
+  const pending = MIGRATIONS.filter(m => !applied.has(m.id));
+  if (pending.length === 0) {
+    console.log('[DB] All migrations up to date (0 pending).');
+    return;
+  }
 
-  for (const m of MIGRATIONS) {
-    if (applied.has(m.id)) continue;
-    try {
+  console.log(`[DB] ${pending.length} pending migration(s) detected. Taking pre-migration backup...`);
+
+  // 1. Finish backup before any transaction starts
+  const resolvedDbPath = database.name || DB_PATH;
+  const backupDir = process.env.DB_BACKUP_PATH || path.join(path.dirname(resolvedDbPath), 'backups');
+  if (!fs.existsSync(backupDir)) fs.mkdirSync(backupDir, { recursive: true });
+
+  const ts = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+  const backupDest = path.join(backupDir, `jobai-pre-migration-${ts}.db`);
+
+  // Flush WAL to disk first, then copy
+  database.pragma('wal_checkpoint(TRUNCATE)');
+  fs.copyFileSync(resolvedDbPath, backupDest);
+
+  // Verify backup integrity with quick_check before running any DDL
+  const checkDb = new Database(backupDest, { readonly: true });
+  const checkRow = checkDb.prepare('PRAGMA quick_check(1)').get();
+  checkDb.close();
+
+  if (!checkRow || Object.values(checkRow)[0] !== 'ok') {
+    throw new Error(`[DB] Pre-migration backup integrity check failed: ${backupDest}`);
+  }
+  console.log(`[DB] Pre-migration backup verified healthy: ${backupDest}`);
+
+  // Prune backups by keeping the last N (not by age)
+  pruneBackups(backupDir, parseInt(process.env.DB_BACKUP_KEEP_N, 10) || 5);
+
+  // 2. Run each migration inside an atomic transaction (no nested BEGIN)
+  const insert = database.prepare('INSERT OR IGNORE INTO schema_migrations (id, applied_at) VALUES (?, CURRENT_TIMESTAMP)');
+
+  for (const m of pending) {
+    const tx = database.transaction(() => {
       m.up(database);
       insert.run(m.id);
+    });
+    try {
+      tx();
       console.log(`  ✅ Migration: ${m.id}`);
     } catch (err) {
       console.error(`  ⚠️  Migration ${m.id} failed: ${err.message}`);
+      throw err;
     }
   }
 }
@@ -823,17 +1052,8 @@ async function backupDatabase(backupDir) {
 
   await database.backup(dest);
 
-  // Prune backups older than 7 days
-  const WEEK = 7 * 24 * 60 * 60 * 1000;
-  fs.readdirSync(dir)
-    .filter(f => f.startsWith('jobai-') && f.endsWith('.db'))
-    .forEach(f => {
-      const full = path.join(dir, f);
-      if (Date.now() - fs.statSync(full).mtimeMs > WEEK) {
-        fs.unlinkSync(full);
-        console.log(`[DB] Pruned old backup: ${f}`);
-      }
-    });
+  // Prune backups by keeping the last N (not by age)
+  pruneBackups(dir, parseInt(process.env.DB_BACKUP_KEEP_N, 10) || 5);
 
   console.log(`[DB] Backup written: ${dest}`);
   return dest;

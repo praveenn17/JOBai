@@ -268,49 +268,143 @@ async function generateResumePDF(resumeText, fileName = 'resume', profile = {}) 
 /**
  * Generate a professional PDF cover letter
  */
-async function generateCoverLetterPDF(coverLetterText, candidateName = '', companyName = '', role = '') {
+/**
+ * Generate a professional PDF cover letter matching the reference standard:
+ * - Pure white background (#FFFFFF)
+ * - All text, headings, icons/lines strictly Black (#000000)
+ * - Large, prominent candidate full name header
+ * - Clean contact line with phone, email, portfolio, LinkedIn, GitHub
+ * - Solid black divider line
+ * - Salutation: strictly "Dear Sir" (no comma, no Madam)
+ * - Clean body paragraphs with comfortable lineGap and paragraphGap
+ * - Closing: "Sincerely,\n\n[Actual Full Name]" (no handwritten font, no "John Doe")
+ *
+ * @param {string} coverLetterText - Raw or edited cover letter text
+ * @param {string} candidateName   - User's actual full name
+ * @param {string} companyName     - Target company name
+ * @param {string} role            - Target job role
+ * @param {object} [profile]       - User profile containing contact/social links
+ * @returns {Promise<string>} output file path
+ */
+async function generateCoverLetterPDF(coverLetterText, candidateName = '', companyName = '', role = '', profile = {}) {
   const fileName = `cover_letter_${companyName.replace(/[^a-z0-9]/gi, '_')}_${Date.now()}.pdf`;
   const outPath = path.join(TAILORED_DIR, fileName);
 
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({
       size: 'A4',
-      margins: { top: 72, bottom: 72, left: 72, right: 72 },
-      info: { Title: `Cover Letter — ${role} at ${companyName}`, Author: candidateName }
+      margins: { top: 54, bottom: 54, left: 54, right: 54 },
+      info: { Title: `Cover Letter — ${role} at ${companyName}`, Author: candidateName || 'JobAI Candidate' }
     });
 
     const stream = fs.createWriteStream(outPath);
     doc.pipe(stream);
 
-    const today = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+    // Resolve real candidate full name (never John Doe)
+    const resolvedName = (
+      candidateName ||
+      [profile?.first_name, profile?.middle_name, profile?.last_name].filter(Boolean).join(' ') ||
+      profile?.name ||
+      'Candidate'
+    ).trim();
 
-    // Header
-    doc.font('Helvetica-Bold').fontSize(14).fillColor('#1a3557').text(candidateName || 'Candidate', { align: 'right' });
-    doc.font('Helvetica').fontSize(10).fillColor('#475569').text(today, { align: 'right' });
-    doc.moveDown(1.5);
+    // ── 1. HEADER: Candidate full name in large, prominent font ──────────────
+    doc.font('Helvetica-Bold').fontSize(22).fillColor('#000000').text(resolvedName);
+    doc.moveDown(0.25);
 
-    // Body
-    const paragraphs = coverLetterText.split(/\n\n+/).filter(p => p.trim());
-    for (const para of paragraphs) {
-      const text = para.trim();
-      if (!text) continue;
+    // ── 2. CONTACT INFORMATION: Below name, clean black text ─────────────────
+    const contactParts = [];
+    const phone = profile?.phone || profile?.alternate_phone || '';
+    const email = profile?.email || '';
+    const location = [profile?.city, profile?.state, profile?.country].filter(Boolean).join(', ');
+    const linkedin = profile?.linkedin_url || '';
+    const github = profile?.github_url || '';
+    const portfolio = profile?.portfolio_url || profile?.personal_website || '';
 
-      // Detect salutation / closing lines
-      const isSalutation = /^(Dear|To Whom|Sincerely|Best regards|Yours|Regards|Thank you)/i.test(text);
+    if (email) contactParts.push({ text: email, url: null });
+    if (phone) contactParts.push({ text: phone, url: null });
+    if (location) contactParts.push({ text: location, url: null });
+    if (linkedin) contactParts.push({ text: 'LinkedIn', url: linkedin });
+    if (github) contactParts.push({ text: 'GitHub', url: github });
+    if (portfolio) contactParts.push({ text: 'Portfolio', url: portfolio });
 
-      if (isSalutation) {
-        doc.moveDown(0.5);
-        doc.font('Helvetica').fontSize(11).fillColor('#1e293b').text(text);
-        doc.moveDown(0.5);
-      } else {
-        doc.font('Helvetica').fontSize(11).fillColor('#334155').text(text, { lineGap: 4, paragraphGap: 6 });
-        doc.moveDown(0.6);
-      }
+    if (contactParts.length > 0) {
+      doc.font('Helvetica').fontSize(9).fillColor('#000000');
+      contactParts.forEach((part, i) => {
+        const isLast = i === contactParts.length - 1;
+        if (i > 0) {
+          doc.fillColor('#000000').text('  |  ', { continued: true });
+        }
+        if (part.url) {
+          doc.fillColor('#000000').text(part.text, {
+            continued: !isLast,
+            link: part.url,
+            underline: true,
+          });
+        } else {
+          doc.fillColor('#000000').text(part.text, {
+            continued: !isLast,
+          });
+        }
+      });
+      doc.moveDown(0.7);
     }
+
+    // ── 3. HORIZONTAL DIVIDER: Solid black line ──────────────────────────────
+    const lineY = doc.y;
+    const rightMargin = doc.page.width - 54;
+    doc.moveTo(54, lineY).lineTo(rightMargin, lineY)
+      .strokeColor('#000000').lineWidth(0.8).stroke();
+    doc.moveDown(1.0);
+
+    // ── 4. DATE & TARGET RE: Clean business line ─────────────────────────────
+    const today = new Date().toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' });
+    doc.font('Helvetica').fontSize(9.5).fillColor('#000000').text(today);
+    if (role || companyName) {
+      const reLine = [role ? `Application for: ${role}` : '', companyName ? `at ${companyName}` : ''].filter(Boolean).join(' ');
+      doc.font('Helvetica-Bold').fontSize(9.5).fillColor('#000000').text(reLine);
+    }
+    doc.moveDown(1.1);
+
+    // ── 5. SALUTATION: Strictly "Dear Sir" (no comma, no Madam) ──────────────
+    doc.font('Helvetica-Bold').fontSize(11).fillColor('#000000').text('Dear Sir');
+    doc.moveDown(1.0);
+
+    // ── 6. BODY PARAGRAPHS: Clean, readable, black text (#000000) ────────────
+    // Clean raw cover letter text to prevent duplicate salutations or signatures
+    let cleanedText = (coverLetterText || '')
+      // Remove any existing salutations
+      .replace(/^(dear\s+(sir\s*,\s*madam|sir\s*\/\s*madam|sir|madam|hiring\s+manager|recruiter)[,:\s]*)/i, '')
+      .trim();
+
+    // Remove any existing closings at the end
+    cleanedText = cleanedText
+      .replace(/\n\s*(sincerely|best\s+regards|warm\s+regards|regards|yours\s+truly|yours\s+sincerely)[\s\S]*$/i, '')
+      .trim();
+
+    const paragraphs = cleanedText.split(/\n\n+/).map(p => p.trim()).filter(Boolean);
+
+    for (const para of paragraphs) {
+      // Skip if somehow a residual "Dear Sir" or signature made it through
+      if (/^(dear\s+sir|sincerely|best\s+regards|john\s+doe)/i.test(para)) continue;
+
+      doc.font('Helvetica').fontSize(10.5).fillColor('#000000').text(para, {
+        lineGap: 3.5,
+        paragraphGap: 10,
+        align: 'left'
+      });
+      doc.moveDown(0.6);
+    }
+
+    // ── 7. CLOSING: Strictly "Sincerely,\n\n[User's Actual Full Name]" ────────
+    doc.moveDown(0.8);
+    doc.font('Helvetica').fontSize(10.5).fillColor('#000000').text('Sincerely,');
+    doc.moveDown(0.8);
+    doc.font('Helvetica-Bold').fontSize(11).fillColor('#000000').text(resolvedName);
 
     doc.end();
     stream.on('finish', () => {
-      logger.info('Cover letter PDF generated', { path: outPath });
+      logger.info('Monochrome cover letter PDF generated', { path: outPath, candidate: resolvedName });
       resolve(outPath);
     });
     stream.on('error', reject);

@@ -182,38 +182,71 @@ Write ONLY the answer. No preamble.`;
   }
 }
 
-async function generateEmailApplication(resumeText, companyName, role, companyInfo = '', personality = 'formal_confident') {
+async function generateEmailApplication(resumeText, companyName, role, companyInfo = '', personality = 'formal_confident', candidateName = '') {
   const toneMap = {
-    formal:           'Polite, structured, professional. No contractions.',
-    confident:        'Strong, assertive, achievement-focused. Active voice.',
-    formal_confident: 'Professional AND assertive — structured but impactful.'
+    formal:           'Polite, structured, professional, respectful. No contractions.',
+    confident:        'Strong, clear, achievement-focused, active voice without boastfulness.',
+    formal_confident: 'Professional AND assertive — structured, confident, and humble.'
   };
 
-  const prompt = `You are an expert job application writer.
-Generate a complete email job application. Return ONLY valid JSON (no markdown).
+  const resolvedName = candidateName || 'Applicant';
 
-CANDIDATE RESUME:
-${resumeText}
+  const prompt = `You are an expert job application copywriter.
+Generate an elite, professional email job application and cover letter. Return ONLY valid JSON (no markdown).
+
+CANDIDATE BACKGROUND:
+${resumeText.substring(0, 3000)}
 
 COMPANY: ${companyName}
 ROLE: ${role}
 COMPANY INFO: ${companyInfo || 'Not provided'}
 TONE: ${toneMap[personality] || toneMap.formal_confident}
 
+STANDARDS FOR EMAIL:
+1. GREETING IS MANDATORY: Must start with "<p>Dear Hiring Manager,</p>" (or "<p>Dear Sir,</p>"). Never start directly with body text. Never use "Dear Sir/Madam".
+2. OPENING & PURPOSE: Clearly state why you are reaching out in natural business English.
+3. RELEVANT EXPERIENCE: Highlight 1-2 real projects/skills with specific technologies and outcomes.
+4. CONNECTION: Connect your experience to the role at ${companyName}.
+5. CALL TO ACTION: Polite, low-pressure request for an interview or conversation.
+6. CLOSING: "<p>Best regards,<br>${resolvedName}</p>"
+7. NO AI CLICHÉS: Banned: "My background bridges...", "immediate asset", "skills that map directly to", "Given [Company]'s focus", "uniquely positioned", "perfect fit".
+
+STANDARDS FOR COVER LETTER:
+- Salutation: Must begin with EXACTLY: "Dear Sir" (no comma, no Madam).
+- 3 clean, impactful paragraphs with real project experience.
+- Closing: Must end with EXACTLY:
+  Sincerely,
+
+  ${resolvedName}
+
 Return JSON:
 {
   "subject": "<compelling subject line>",
-  "email_body": "<professional email body HTML with <p> tags>",
-  "cover_letter": "<formal cover letter plain text, 3-4 paragraphs>",
+  "email_body": "<p>Dear Hiring Manager,</p><p>...</p><p>Best regards,<br>${resolvedName}</p>",
+  "cover_letter": "Dear Sir\\n\\n...\\n\\nSincerely,\\n\\n${resolvedName}",
   "suggested_roles": ["<role 1>", "<role 2>", "<role 3>"]
-}
-
-REQUIREMENTS: Personalized to company, highlights top 3 skills/achievements, no AI clichés, no fake claims.`;
+}`;
 
   try {
     const rawText = await generateContent(prompt);
-    const clean = rawText.trim().replace(/```json|```/g, '').trim();
-    return JSON.parse(clean);
+    const clean = rawText.trim().replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+    const parsed = JSON.parse(clean);
+
+    // Guarantee greeting in email_body
+    if (!/^\s*<p>\s*(dear|hello|hi)\b/i.test(parsed.email_body || '')) {
+      parsed.email_body = `<p>Dear Hiring Manager,</p>\n` + (parsed.email_body || '');
+    }
+
+    // Guarantee "Dear Sir" in cover_letter
+    let cl = (parsed.cover_letter || '').trim();
+    cl = cl.replace(/^(dear\s+(sir\s*,\s*madam|sir\s*\/\s*madam|sir|madam|hiring\s+manager)[,:\s]*)/i, '');
+    cl = `Dear Sir\n\n` + cl.trim();
+    if (!cl.includes(resolvedName)) {
+      cl = cl.replace(/Sincerely,[\s\S]*$/i, `Sincerely,\n\n${resolvedName}`);
+    }
+    parsed.cover_letter = cl;
+
+    return parsed;
   } catch (err) {
     logger.error('Email generation failed', { error: err.message });
     throw new Error(`Email generation failed: ${err.message}`);
@@ -223,47 +256,65 @@ REQUIREMENTS: Personalized to company, highlights top 3 skills/achievements, no 
 async function discoverJobs(resumeText, preferences) {
   const userPrefs = preferences || {};
   try {
-    const prompt = `You are a job discovery assistant helping a candidate find real, current job opportunities.
+    const roles    = userPrefs.preferred_roles    || 'Software Engineer, Developer';
+    const locs     = userPrefs.preferred_locations || 'Remote, Bangalore';
+    const skills   = userPrefs.skills             || '';
+    const jobTypes = userPrefs.job_types          || 'Full-time, Internship';
+
+    const prompt = `You are a job discovery assistant for an Indian job-seeker.
 
 CANDIDATE PROFILE:
-Preferred roles: ${userPrefs.preferred_roles || 'Software Engineer'}
-Preferred locations: ${userPrefs.preferred_locations || 'Remote, Bangalore'}
-Skills: ${userPrefs.skills || ''}
-Job types: ${userPrefs.job_types || 'Full-time, Internship'}
+Preferred roles: ${roles}
+Preferred locations: ${locs}
+Key skills: ${skills}
+Job types: ${jobTypes}
 
-RESUME SUMMARY:
-${resumeText.substring(0, 600)}
+RESUME EXCERPT (first 800 chars):
+${resumeText.substring(0, 800)}
 
-TASK: Generate 8 highly specific, realistic job leads that this candidate should apply to RIGHT NOW based on their profile. Focus on Indian job market (Bangalore, Pune, Hyderabad, Remote).
+TASK: Based on the resume and preferences above, generate exactly 8 specific, realistic job leads that this candidate should apply to.
 
-Only suggest roles at REAL, well-known companies that actively hire for this profile. Base suggestions on companies known to hire for these skills.
+Rules:
+1. Only suggest roles at REAL, named companies (e.g. Google, Flipkart, Infosys, Razorpay, CRED, Swiggy, etc.)
+2. For apply_url use the company's actual careers page or a real LinkedIn/Internshala search link
+3. Write a 3-4 sentence description explaining the role's responsibilities and required skills
+4. match_estimate must be 60-95 — be realistic given the resume
+5. reason must reference a specific skill from the resume
 
-Return ONLY a valid JSON array, no markdown, no explanation:
-[
-  {
-    "title": "exact job title",
-    "company": "real company name",
-    "location": "city or Remote",
-    "description": "2-3 sentence summary of the role",
-    "apply_url": "https://careers.[company].com or https://www.linkedin.com/jobs/ or https://internshala.com/",
-    "match_estimate": <60-95>,
-    "reason": "one sentence why this matches candidate",
-    "source": "ai_suggestion"
-  }
-]`;
+Return ONLY a valid JSON object, no markdown:
+{
+  "recommended_roles": [
+    {
+      "title": "exact job title",
+      "company": "real company name",
+      "location": "city or Remote",
+      "description": "3-4 sentence role description with required skills",
+      "apply_url": "https://careers.[company].com or https://www.linkedin.com/jobs/search/?keywords=[title]+[company]",
+      "match_estimate": <60-95>,
+      "reason": "why this matches the candidate's profile",
+      "keywords_to_use": ["keyword1", "keyword2", "keyword3"],
+      "source": "ai_suggestion"
+    }
+  ],
+  "search_queries": ["query1 for job boards", "query2", "query3"],
+  "tips": "One actionable tip to improve job search success based on the resume."
+}`;
 
     const rawText = await generateContent(prompt);
-    let jobs = [];
+    let result = { recommended_roles: [], search_queries: [], tips: '' };
     try {
       const clean = rawText.trim().replace(/```json|```/g, '').trim();
-      jobs = JSON.parse(clean);
-      if (!Array.isArray(jobs)) jobs = [];
+      const parsed = JSON.parse(clean);
+      if (parsed.recommended_roles && Array.isArray(parsed.recommended_roles)) {
+        result = parsed;
+      } else if (Array.isArray(parsed)) {
+        // fallback: AI returned an array directly
+        result.recommended_roles = parsed;
+      }
     } catch {
-      jobs = [];
+      result.recommended_roles = [];
     }
-    // Attach recommended_roles for compatibility with existing route callers
-    jobs.recommended_roles = jobs;
-    return jobs;
+    return result;
   } catch (err) {
     logger.error('Job discovery failed', { error: err.message });
     throw new Error(`Job discovery failed: ${err.message}`);

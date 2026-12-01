@@ -1,10 +1,13 @@
 const express = require('express');
+const path = require('path');
+const fs = require('fs');
 const { v4: uuidv4 } = require('uuid');
 const { getDb } = require('../database/db');
 const authMiddleware = require('../middleware/auth');
 const { generateEmailApplication } = require('../services/aiService');
 const { generateDocxFromText } = require('../services/resumeService');
 const { generateResumePDF, generateCoverLetterPDF } = require('../services/pdfService');
+const { buildUserContext } = require('../utils/buildUserContext');
 const { sendJobApplication, verifyEmailConfig } = require('../services/emailService');
 const {
   checkRateLimit, recordAction, getNextTemplateIndex, getResumeVariant,
@@ -37,7 +40,7 @@ function getRecentSubjects(userId, limit = 20) {
 // POST /api/email/generate — with variation + rate check
 router.post('/generate', authMiddleware, async (req, res) => {
   try {
-    const { company_name, role, recipient_email, company_info, personality } = req.body;
+    const { company_name, role, recipient_email, company_info, personality, outreach_context, recipient_name } = req.body;
 
     if (!company_name || !role || !recipient_email) {
       return res.status(400).json({ error: 'company_name, role, and recipient_email are required.' });
@@ -65,7 +68,19 @@ router.post('/generate', authMiddleware, async (req, res) => {
     // ─────────────────────────────────────────────────────────────────────
 
     const db = getDb();
-    const user = db.prepare('SELECT name FROM users WHERE id = ?').get(req.user.id);
+    const user = db.prepare('SELECT name, email, phone FROM users WHERE id = ?').get(req.user.id) || {};
+    const profile = db.prepare('SELECT * FROM user_profiles WHERE user_id = ?').get(req.user.id) || {};
+    const projects = db.prepare('SELECT * FROM user_projects WHERE user_id = ? ORDER BY display_order').all(req.user.id) || [];
+    const experience = db.prepare('SELECT * FROM user_experience WHERE user_id = ? ORDER BY display_order').all(req.user.id) || [];
+    const certs = db.prepare('SELECT * FROM user_certifications WHERE user_id = ? ORDER BY display_order').all(req.user.id) || [];
+    const achievements = db.prepare('SELECT * FROM user_achievements WHERE user_id = ? ORDER BY display_order').all(req.user.id) || [];
+    const userContext = buildUserContext(resume, profile, projects, experience, certs, achievements, user);
+
+    const candidateFullName = (
+      user?.name ||
+      [profile?.first_name, profile?.middle_name, profile?.last_name].filter(Boolean).join(' ') ||
+      'Candidate'
+    ).trim();
 
     // Step 5: Weighted template selection (uses performance scores, not round-robin)
     const templateIndex  = selectTemplateWeighted(req.user.id);
@@ -86,40 +101,49 @@ router.post('/generate', authMiddleware, async (req, res) => {
       bestLength:  strategy.best_length_range,
     } : null;
 
-    // Generate varied email (anti-spam + strategy-guided)
+    // Generate varied email (anti-spam + strategy-guided + high quality)
     const generated = await generateVariedEmail({
       resumeText: resume.parsed_text,
-      companyName: company_name, role, companyInfo: company_info,
+      userContext,
+      profile,
+      user,
+      candidateName: candidateFullName,
+      companyName: company_name,
+      role,
+      companyInfo: company_info,
       personality: effectivePersonality,
-      templateIndex, subjectVariant: templateIndex,
-      existingSubjectsUsed: recentSubjects,
-      strategyHints,               // ← AI-learned improvements
-      personalizationType,
+      outreachContext: outreach_context || 'direct_application',
       recipientEmail: recipient_email,
+      recipientName: recipient_name || '',
+      templateIndex,
+      subjectVariant: templateIndex,
+      existingSubjectsUsed: recentSubjects,
+      strategyHints,
+      personalizationType,
     });
 
     // Generate resume variant (changes every 10 emails)
     let resumePdfPath = null, resumeDocxPath = null;
     try {
-      const resumeVariantData = await generateResumeVariant(resume.parsed_text, user?.name || '', resumeVariant);
+      const resumeVariantData = await generateResumeVariant(resume.parsed_text, candidateFullName, resumeVariant);
       resumePdfPath  = resumeVariantData.pdf_path;
       resumeDocxPath = resumeVariantData.docx_path;
     } catch (e) {
       logger.warn('Resume variant failed, using original', { error: e.message });
-      resumePdfPath  = await generateResumePDF(resume.parsed_text, `fallback_${Date.now()}`).catch(() => null);
+      resumePdfPath  = await generateResumePDF(resume.parsed_text, `fallback_${Date.now()}`, profile).catch(() => null);
       resumeDocxPath = await generateDocxFromText(resume.parsed_text, `fallback_${Date.now()}`).catch(() => null);
     }
 
-    // Generate cover letter variant
+    // Generate cover letter variant (monochrome black-and-white standard)
     let coverLetterPdfPath = null;
     try {
       const clVariant = await generateCoverLetterVariant(
-        generated.cover_letter, user?.name || '', company_name, role, resumeVariant
+        generated.cover_letter, candidateFullName, company_name, role, resumeVariant, profile
       );
       coverLetterPdfPath = clVariant.pdf_path;
     } catch (e) {
       logger.warn('Cover letter variant failed', { error: e.message });
-      coverLetterPdfPath = await generateCoverLetterPDF(generated.cover_letter, user?.name || '', company_name, role).catch(() => null);
+      coverLetterPdfPath = await generateCoverLetterPDF(generated.cover_letter, candidateFullName, company_name, role, profile).catch(() => null);
     }
 
     const emailAppId = uuidv4();
@@ -151,6 +175,9 @@ router.post('/generate', authMiddleware, async (req, res) => {
       resume_pdf_path: resumePdfPath,
       resume_docx_path: resumeDocxPath,
       cover_letter_pdf_path: coverLetterPdfPath,
+      cover_letter_pdf_url: coverLetterPdfPath
+        ? `/api/email/download-cover-letter/${encodeURIComponent(path.basename(coverLetterPdfPath))}`
+        : null,
       template_used: templateIndex,
       resume_variant: resumeVariant,
       personalization_type: personalizationType,
@@ -195,12 +222,19 @@ router.post('/:id/send', authMiddleware, async (req, res) => {
         // User edited the cover letter — regenerate PDF from updated text
         try {
           const db2 = getDb();
-          const user = db2.prepare('SELECT name FROM users WHERE id = ?').get(req.user.id);
+          const user = db2.prepare('SELECT name, email, phone FROM users WHERE id = ?').get(req.user.id) || {};
+          const profile = db2.prepare('SELECT * FROM user_profiles WHERE user_id = ?').get(req.user.id) || {};
+          const candidateFullName = (
+            user?.name ||
+            [profile?.first_name, profile?.middle_name, profile?.last_name].filter(Boolean).join(' ') ||
+            'Candidate'
+          ).trim();
           finalCoverLetterPath = await generateCoverLetterPDF(
             cover_letter_text,
-            user?.name || '',
+            candidateFullName,
             emailApp.company_name,
-            emailApp.role
+            emailApp.role,
+            profile
           );
           logger.info('Cover letter PDF regenerated from edited text', { path: finalCoverLetterPath });
         } catch (e) {
@@ -343,6 +377,17 @@ router.put('/:id', authMiddleware, (req, res) => {
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
+});
+
+// GET /api/email/download-cover-letter/:filename — download cover letter PDF
+router.get('/download-cover-letter/:filename', authMiddleware, (req, res) => {
+  const filename = path.basename(req.params.filename);
+  const uploadsDir = process.env.UPLOADS_PATH || path.join(__dirname, '../../uploads');
+  const filePath = path.join(uploadsDir, 'tailored', filename);
+  if (!fs.existsSync(filePath)) {
+    return res.status(404).json({ error: 'Cover letter file not found or expired.' });
+  }
+  res.download(filePath, `Cover_Letter_${filename}`);
 });
 
 module.exports = router;
