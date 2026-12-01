@@ -20,3 +20,5 @@ backend/node_modules/
 frontend/node_modules/
 Thumbs.db
 .vscode/
+backend/.env.development
+backend/.env.separated
