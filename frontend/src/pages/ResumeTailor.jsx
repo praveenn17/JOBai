@@ -13,7 +13,7 @@ const S = {
     maxWidth: 900,
     margin: '0 auto',
     padding: '8px 0 40px',
-    fontFamily: 'var(--font-sans)',
+    fontFamily: 'var(--font-body)',
   },
   header: {
     marginBottom: 32,
@@ -22,7 +22,7 @@ const S = {
     display: 'inline-flex',
     alignItems: 'center',
     gap: 6,
-    background: 'var(--accent-subtle)',
+    background: 'var(--accent-light)',
     border: '1px solid rgba(37,99,235,0.2)',
     borderRadius: 20,
     padding: '4px 14px',
@@ -63,7 +63,7 @@ const S = {
     alignItems: 'center',
     justifyContent: 'center',
     background: done
-      ? 'var(--success)'
+      ? 'var(--green)'
       : active
       ? 'var(--accent)'
       : 'var(--bg-alt)',
@@ -113,7 +113,7 @@ const S = {
     outline: 'none',
     boxSizing: 'border-box',
     transition: 'border-color 0.15s',
-    fontFamily: 'var(--font-sans)',
+    fontFamily: 'var(--font-body)',
   },
   textarea: {
     width: '100%',
@@ -140,7 +140,7 @@ const S = {
     cursor: 'pointer',
     fontSize: 14,
     fontWeight: 700,
-    fontFamily: 'var(--font-sans)',
+    fontFamily: 'var(--font-body)',
     transition: 'all 0.2s',
     ...(variant === 'primary'
       ? {
@@ -156,7 +156,7 @@ const S = {
           boxShadow: 'var(--shadow-xs)',
         }
       : {
-          background: 'var(--success)',
+          background: 'var(--green)',
           color: '#fff',
           boxShadow: 'var(--shadow-sm)',
         }),
@@ -332,7 +332,7 @@ export default function ResumeTailor() {
         <div style={{ ...S.card, textAlign: 'center', padding: 60 }}>
           <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
             width: 64, height: 64, borderRadius: '50%',
-            background: 'var(--accent-subtle)',
+            background: 'var(--accent-light)',
             marginBottom: 20, animation: 'spin 1.2s linear infinite' }}>
             <Loader size={28} color="var(--accent)" />
           </div>

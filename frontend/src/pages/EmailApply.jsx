@@ -376,7 +376,7 @@ export default function EmailApply() {
                   style={{
                     padding: '6px 12px', borderRadius: 6, fontSize: 12,
                     cursor: 'pointer',
-                    background: !attachCoverLetter ? 'var(--danger)' : 'var(--surface)',
+                    background: !attachCoverLetter ? 'var(--red)' : 'var(--surface)',
                     color: !attachCoverLetter ? '#fff' : 'var(--text-secondary)',
                     border: '1px solid var(--border)',
                     fontWeight: !attachCoverLetter ? 700 : 400,

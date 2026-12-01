@@ -181,12 +181,12 @@ export default function ResumeAnalyzer() {
   const totalSuggestions = additionsCount + subtractionsCount + modificationsCount;
 
   return (
-    <div style={{ maxWidth: 880, margin: '0 auto', padding: '12px 0 48px', fontFamily: 'var(--font-sans)' }}>
+    <div style={{ maxWidth: 880, margin: '0 auto', padding: '12px 0 48px', fontFamily: 'var(--font-body)' }}>
       {/* Header */}
       <div style={{ marginBottom: 28 }}>
         <div style={{
           display: 'inline-flex', alignItems: 'center', gap: 6,
-          background: 'var(--accent-subtle)', border: '1px solid rgba(37,99,235,0.2)',
+          background: 'var(--accent-light)', border: '1px solid rgba(37,99,235,0.2)',
           borderRadius: 20, padding: '4px 14px', fontSize: 12, color: 'var(--accent)', fontWeight: 600, marginBottom: 12
         }}>
           <ScanSearch size={14} /> AI Resume Diagnostic & Optimizer
@@ -371,7 +371,7 @@ export default function ResumeAnalyzer() {
           padding: '60px 24px', textAlign: 'center', boxShadow: 'var(--shadow-sm)'
         }}>
           <div style={{
-            width: 64, height: 64, borderRadius: '50%', background: 'var(--accent-subtle)',
+            width: 64, height: 64, borderRadius: '50%', background: 'var(--accent-light)',
             border: '2px solid rgba(37,99,235,0.2)', display: 'inline-flex',
             alignItems: 'center', justifyContent: 'center', marginBottom: 20
           }}>
@@ -398,7 +398,7 @@ export default function ResumeAnalyzer() {
                 <div style={{
                   width: 80, height: 80, borderRadius: '50%',
                   background: analysis.overall_score >= 80 ? 'rgba(34,197,94,0.12)' : analysis.overall_score >= 60 ? 'rgba(234,179,8,0.12)' : 'rgba(239,68,68,0.12)',
-                  border: `3px solid ${analysis.overall_score >= 80 ? 'var(--success)' : analysis.overall_score >= 60 ? 'var(--warning)' : 'var(--danger)'}`,
+                  border: `3px solid ${analysis.overall_score >= 80 ? 'var(--green)' : analysis.overall_score >= 60 ? 'var(--yellow)' : 'var(--red)'}`,
                   display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center'
                 }}>
                   <span style={{ fontSize: 24, fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1 }}>
@@ -431,7 +431,7 @@ export default function ResumeAnalyzer() {
                   onClick={handleApplyChanges}
                   style={{
                     display: 'inline-flex', alignItems: 'center', gap: 8,
-                    background: 'var(--success)',
+                    background: 'var(--green)',
                     color: '#fff', border: 'none', borderRadius: 8,
                     padding: '12px 20px', fontSize: 14, fontWeight: 700, cursor: 'pointer',
                     boxShadow: 'var(--shadow-sm)'
@@ -515,7 +515,7 @@ export default function ResumeAnalyzer() {
           {/* Suggestions Accordions */}
           {totalSuggestions === 0 ? (
             <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 14, padding: 32, textAlign: 'center', boxShadow: 'var(--shadow-sm)' }}>
-              <CheckCircle2 size={40} color="var(--success)" style={{ marginBottom: 12 }} />
+              <CheckCircle2 size={40} color="var(--green)" style={{ marginBottom: 12 }} />
               <h3 style={{ fontSize: 17, fontWeight: 700, color: 'var(--text-primary)', margin: '0 0 6px 0' }}>
                 Your resume looks great!
               </h3>
@@ -555,7 +555,7 @@ export default function ResumeAnalyzer() {
                             <span style={{
                               fontSize: 10, fontWeight: 700, textTransform: 'uppercase', padding: '2px 6px', borderRadius: 4,
                               background: item.priority === 'high' ? 'rgba(239,68,68,0.1)' : 'rgba(37,99,235,0.1)',
-                              color: item.priority === 'high' ? 'var(--danger)' : 'var(--accent)'
+                              color: item.priority === 'high' ? 'var(--red)' : 'var(--accent)'
                             }}>
                               {item.priority}
                             </span>
@@ -611,7 +611,7 @@ export default function ResumeAnalyzer() {
                             <span style={{
                               fontSize: 10, fontWeight: 700, textTransform: 'uppercase', padding: '2px 6px', borderRadius: 4,
                               background: item.priority === 'high' ? 'rgba(239,68,68,0.1)' : 'rgba(37,99,235,0.1)',
-                              color: item.priority === 'high' ? 'var(--danger)' : 'var(--accent)'
+                              color: item.priority === 'high' ? 'var(--red)' : 'var(--accent)'
                             }}>
                               {item.priority}
                             </span>
@@ -662,7 +662,7 @@ export default function ResumeAnalyzer() {
                             <span style={{
                               fontSize: 10, fontWeight: 700, textTransform: 'uppercase', padding: '2px 6px', borderRadius: 4,
                               background: item.priority === 'high' ? 'rgba(239,68,68,0.1)' : 'rgba(37,99,235,0.1)',
-                              color: item.priority === 'high' ? 'var(--danger)' : 'var(--accent)'
+                              color: item.priority === 'high' ? 'var(--red)' : 'var(--accent)'
                             }}>
                               {item.priority}
                             </span>
@@ -706,7 +706,7 @@ export default function ResumeAnalyzer() {
                 onClick={handleApplyChanges}
                 style={{
                   display: 'inline-flex', alignItems: 'center', gap: 8,
-                  background: 'var(--success)',
+                  background: 'var(--green)',
                   color: '#fff', border: 'none', borderRadius: 8,
                   padding: '10px 20px', fontSize: 13.5, fontWeight: 700, cursor: 'pointer',
                   boxShadow: 'var(--shadow-sm)'
@@ -730,7 +730,7 @@ export default function ResumeAnalyzer() {
             border: '2px solid rgba(34,197,94,0.25)', display: 'inline-flex',
             alignItems: 'center', justifyContent: 'center', marginBottom: 20
           }}>
-            <Loader2 size={32} color="var(--success)" style={{ animation: 'spin 1.5s linear infinite' }} />
+            <Loader2 size={32} color="var(--green)" style={{ animation: 'spin 1.5s linear infinite' }} />
           </div>
 
           <h3 style={{ fontSize: 19, fontWeight: 700, color: 'var(--text-primary)', margin: '0 0 10px 0' }}>

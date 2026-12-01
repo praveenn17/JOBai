@@ -84,8 +84,15 @@ export default function ResumeManager() {
   const handleDownload = async (id, name) => {
     try {
       await downloadFile(buildUrl(ENDPOINTS.resume.download, { id }), name || 'resume');
-    } catch {
-      toast.error('Download failed. File may have been deleted from server.');
+    } catch (err) {
+      let msg = err.response?.data?.error;
+      if (!msg && err.response?.data instanceof Blob) {
+        try {
+          const text = await err.response.data.text();
+          msg = JSON.parse(text)?.error;
+        } catch {}
+      }
+      toast.error(msg || 'Download failed. File may have been deleted from server.');
     }
   };
 

@@ -169,7 +169,7 @@ export default function Discover() {
       {count > 0 && (
         <span style={{
           position: 'absolute', top: 3, right: 3, minWidth: 18, height: 18,
-          borderRadius: 99, background: 'var(--danger)', color: '#fff', fontSize: 10, fontWeight: 700,
+          borderRadius: 99, background: 'var(--red)', color: '#fff', fontSize: 10, fontWeight: 700,
           display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 4px',
           fontFamily: 'var(--font-mono)'
         }}>{count > 9 ? '9+' : count}</span>

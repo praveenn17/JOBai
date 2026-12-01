@@ -111,20 +111,36 @@ router.delete('/:id', authMiddleware, (req, res) => {
     const resume = db.prepare('SELECT * FROM resumes WHERE id = ? AND user_id = ?').get(req.params.id, req.user.id);
     if (!resume) return res.status(404).json({ error: 'Resume not found.' });
 
-    // FIX 5: Capture active flag, delete file, delete record, then promote next if needed
     const wasActive = resume.is_active === 1;
-    if (fs.existsSync(resume.file_path)) {
+
+    const removeResume = db.transaction(() => {
+      // Nullify nullable FK references so user application/interaction history is preserved
+      db.prepare('UPDATE applications SET resume_id = NULL WHERE resume_id = ? AND user_id = ?')
+        .run(req.params.id, req.user.id);
+      db.prepare('UPDATE user_job_interactions SET resume_id = NULL WHERE resume_id = ? AND user_id = ?')
+        .run(req.params.id, req.user.id);
+
+      db.prepare('DELETE FROM resumes WHERE id = ? AND user_id = ?')
+        .run(req.params.id, req.user.id);
+
+      if (wasActive) {
+        const next = db.prepare(
+          'SELECT id FROM resumes WHERE user_id = ? ORDER BY created_at DESC LIMIT 1'
+        ).get(req.user.id);
+        if (next) {
+          db.prepare('UPDATE resumes SET is_active = 1 WHERE id = ? AND user_id = ?')
+            .run(next.id, req.user.id);
+        }
+      }
+    });
+
+    removeResume();
+
+    // Missing file on disk must never block delete
+    if (resume.file_path && fs.existsSync(resume.file_path)) {
       fs.unlinkSync(resume.file_path);
     }
-    db.prepare('DELETE FROM resumes WHERE id = ? AND user_id = ?').run(req.params.id, req.user.id);
-    if (wasActive) {
-      const next = db.prepare(
-        'SELECT id FROM resumes WHERE user_id = ? ORDER BY created_at DESC LIMIT 1'
-      ).get(req.user.id);
-      if (next) {
-        db.prepare('UPDATE resumes SET is_active = 1 WHERE id = ? AND user_id = ?').run(next.id, req.user.id);
-      }
-    }
+
     res.json({ message: 'Resume deleted.' });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -161,7 +177,9 @@ router.get('/:id/download', authMiddleware, (req, res) => {
     const db = getDb();
     const resume = db.prepare('SELECT * FROM resumes WHERE id = ? AND user_id = ?').get(req.params.id, req.user.id);
     if (!resume) return res.status(404).json({ error: 'Resume not found.' });
-    if (!fs.existsSync(resume.file_path)) return res.status(404).json({ error: 'File not found on server.' });
+    if (!resume.file_path || !fs.existsSync(resume.file_path)) {
+      return res.status(404).json({ error: 'Resume file is missing on the server. Delete it and upload again.' });
+    }
 
     res.download(resume.file_path, resume.original_name);
   } catch (err) {

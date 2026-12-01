@@ -119,17 +119,17 @@ export default function Feedback() {
                     let bor = '1px solid var(--border)';
                     if (isSel) {
                       if (o.color === 'green') {
-                        bg = 'var(--badge-green-bg)';
-                        col = 'var(--badge-green-text)';
-                        bor = '1px solid var(--badge-green-border, #86efac)';
+                        bg = 'var(--green-bg)';
+                        col = 'var(--green)';
+                        bor = '1px solid var(--green-border)';
                       } else if (o.color === 'red') {
-                        bg = 'var(--badge-red-bg)';
-                        col = 'var(--badge-red-text)';
-                        bor = '1px solid var(--badge-red-border, #fca5a5)';
+                        bg = 'var(--red-bg)';
+                        col = 'var(--red)';
+                        bor = '1px solid var(--red-border)';
                       } else {
-                        bg = 'var(--badge-yellow-bg)';
-                        col = 'var(--badge-yellow-text)';
-                        bor = '1px solid var(--badge-yellow-border, #fde68a)';
+                        bg = 'var(--yellow-bg)';
+                        col = 'var(--yellow)';
+                        bor = '1px solid var(--yellow-border)';
                       }
                     }
                     return (
