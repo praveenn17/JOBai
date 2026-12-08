@@ -926,6 +926,60 @@ const MIGRATIONS = [
       `);
     },
   },
+  {
+    id: '014_placement_tracker',
+    up(d) {
+      d.exec(`
+        -- Campus Placement Tracker drives
+        CREATE TABLE IF NOT EXISTS placement_drives (
+          id                    TEXT PRIMARY KEY,
+          user_id               TEXT NOT NULL,
+          company               TEXT NOT NULL,
+          role                  TEXT NOT NULL,
+          drive_date            TEXT,
+          registration_deadline TEXT,
+          ctc_lpa               REAL,
+          location              TEXT,
+          mode                  TEXT,
+          eligibility_text      TEXT,
+          min_cgpa              REAL,
+          max_backlogs          INTEGER,
+          allowed_branches      TEXT DEFAULT '[]',
+          batch_year            TEXT,
+          rounds_json           TEXT DEFAULT '[]',
+          status                TEXT NOT NULL DEFAULT 'interested'
+                                CHECK(status IN ('interested','registered','shortlisted','in_process','offered','rejected','skipped')),
+          notes                 TEXT,
+          link                  TEXT,
+          created_at            DATETIME DEFAULT CURRENT_TIMESTAMP,
+          updated_at            DATETIME DEFAULT CURRENT_TIMESTAMP,
+          FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_placement_drives_user_status
+          ON placement_drives(user_id, status);
+
+        CREATE INDEX IF NOT EXISTS idx_placement_drives_dates
+          ON placement_drives(user_id, drive_date, registration_deadline);
+
+        -- Deduplication log for daily placement deadline/drive reminders
+        CREATE TABLE IF NOT EXISTS placement_reminders (
+          id            TEXT PRIMARY KEY,
+          user_id       TEXT NOT NULL,
+          drive_id      TEXT NOT NULL,
+          reminder_type TEXT NOT NULL CHECK(reminder_type IN ('registration_deadline','drive_date')),
+          target_at     TEXT NOT NULL,
+          created_at    DATETIME DEFAULT CURRENT_TIMESTAMP,
+          UNIQUE(drive_id, reminder_type, target_at),
+          FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+          FOREIGN KEY (drive_id) REFERENCES placement_drives(id) ON DELETE CASCADE
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_placement_reminders_drive
+          ON placement_reminders(drive_id, reminder_type);
+      `);
+    },
+  },
 ];
 
 /**

@@ -40,6 +40,7 @@ const resumeBuilderRoutes = require('./routes/resumeBuilder');
 const resumeAnalyzerRoutes = require('./routes/resumeAnalyzer');
 const linkedinRoutes      = require('./routes/linkedin');
 const eventsRoutes        = require('./routes/events');
+const placementsRoutes    = require('./routes/placements');
 const authMiddleware      = require('./middleware/auth');
 
 const app = express();
@@ -170,6 +171,7 @@ app.use('/api/resume-builder', resumeBuilderRoutes);
 app.use('/api/resume-analyzer', resumeAnalyzerRoutes);
 app.use('/api/linkedin', linkedinRoutes);
 app.use('/api/events', eventsRoutes);
+app.use('/api/placements', placementsRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {

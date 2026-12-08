@@ -17,6 +17,7 @@ const logger = require('../utils/logger');
 
 const ALLOWED_FEATURES = new Set([
   'linkedin',
+  'placements',
   'resume_analyzer',
   'resume_builder',
   'resume_tailor',
