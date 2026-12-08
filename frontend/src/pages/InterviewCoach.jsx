@@ -417,12 +417,16 @@ function SessionHistoryList({
 }
 
 // ── Completed Summary Report ─────────────────────────────────────────────────
-function SessionSummaryReport({ summary }) {
+function SessionSummaryReport({ summary, questions = [], answers = [] }) {
+  const [showAllAnswers, setShowAllAnswers] = useState(true);
+
   if (!summary) return null;
 
   const categories = Array.isArray(summary.by_category) ? summary.by_category : [];
   const weaknesses = Array.isArray(summary.top_weaknesses) ? summary.top_weaknesses : [];
   const plan = Array.isArray(summary.seven_day_plan) ? summary.seven_day_plan : [];
+  const idealMap = summary.ideal_answers && typeof summary.ideal_answers === 'object' ? summary.ideal_answers : {};
+  const answerByQId = new Map((answers || []).map((a) => [a.question_id, a]));
 
   return (
     <Card corners glow padding="24px" style={{ marginBottom: 20 }}>
@@ -534,7 +538,7 @@ function SessionSummaryReport({ summary }) {
 
       {/* 7-Day Plan */}
       {plan.length > 0 && (
-        <div>
+        <div style={{ marginBottom: questions.length > 0 ? 24 : 0 }}>
           <h3 style={{
             fontSize: 14, fontWeight: 700, color: 'var(--text-primary)',
             margin: '0 0 10px', textTransform: 'uppercase', letterSpacing: '0.03em',
@@ -565,14 +569,153 @@ function SessionSummaryReport({ summary }) {
           </div>
         </div>
       )}
+
+      {/* All Questions — Side-by-Side Written vs Perfect Answers */}
+      {questions.length > 0 && (
+        <div style={{ borderTop: '1px solid var(--border)', paddingTop: 20 }}>
+          <div style={{
+            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+            gap: 12, flexWrap: 'wrap', marginBottom: showAllAnswers ? 16 : 0,
+          }}>
+            <div>
+              <h3 style={{
+                fontSize: 15, fontWeight: 800, color: 'var(--text-primary)',
+                margin: 0, fontFamily: 'var(--font-heading)',
+              }}>
+                All {questions.length} Questions — Answer Comparison
+              </h3>
+              <p style={{ margin: '2px 0 0', fontSize: 13, color: 'var(--text-secondary)' }}>
+                Compare your written answer side-by-side against the ideal answer for every question (including skipped ones).
+              </p>
+            </div>
+            <Btn
+              size="sm"
+              variant={showAllAnswers ? 'secondary' : 'primary'}
+              onClick={() => setShowAllAnswers((v) => !v)}
+            >
+              {showAllAnswers ? <EyeOff size={14} /> : <Eye size={14} />}
+              {showAllAnswers ? 'Hide All Answers' : 'Show All Answers'}
+            </Btn>
+          </div>
+
+          {showAllAnswers && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              {questions.map((q, idx) => {
+                const ans = answerByQId.get(q.id);
+                const isAnsSkipped = Boolean(ans?.skipped);
+                const isEvaluated = Boolean(ans && !ans.skipped && typeof ans.score === 'number');
+                const perfectAnswer =
+                  ans?.feedback?.improved_answer ||
+                  idealMap[q.id] ||
+                  q.ideal_answer ||
+                  q.what_good_looks_like ||
+                  'Focus on structured reasoning and real examples.';
+
+                return (
+                  <div key={q.id} style={{
+                    padding: '16px 18px',
+                    background: 'var(--surface)',
+                    border: '1px solid var(--border)',
+                    borderRadius: 'var(--r-md)',
+                  }}>
+                    <div style={{
+                      display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                      gap: 10, flexWrap: 'wrap', marginBottom: 8,
+                    }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                        <Badge color="orange">Q{idx + 1}</Badge>
+                        <Badge color="purple">{CATEGORY_LABELS[q.category] || q.category}</Badge>
+                      </div>
+                      {isEvaluated ? (
+                        <Badge color={scoreColor(ans.score)}>Score: {ans.score} / 10</Badge>
+                      ) : isAnsSkipped ? (
+                        <Badge color="yellow">Skipped</Badge>
+                      ) : (
+                        <Badge color="gray">Not Attempted</Badge>
+                      )}
+                    </div>
+
+                    <div style={{
+                      fontSize: 15, fontWeight: 700, color: 'var(--text-primary)',
+                      marginBottom: 12, lineHeight: 1.45, fontFamily: 'var(--font-heading)',
+                    }}>
+                      {q.question}
+                    </div>
+
+                    <AnswerComparisonGrid
+                      userAnswerText={ans?.answer_text || ''}
+                      isSkipped={isAnsSkipped}
+                      perfectAnswerText={perfectAnswer}
+                      emptyLabel="Not attempted."
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
     </Card>
   );
 }
 
+// ── Side-by-Side Answer Comparison Box ─────────────────────────────────────
+function AnswerComparisonGrid({ userAnswerText, isSkipped, perfectAnswerText, emptyLabel = 'Not answered.' }) {
+  return (
+    <div className="resp-grid-2">
+      <div style={{
+        padding: '14px 16px',
+        background: 'var(--cream)',
+        border: '1px solid var(--border-strong)',
+        borderRadius: 'var(--r-sm)',
+      }}>
+        <div style={{
+          fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)',
+          textTransform: 'uppercase', marginBottom: 6, letterSpacing: '0.03em',
+        }}>
+          Your Written Answer
+        </div>
+        {isSkipped ? (
+          <p style={{ margin: 0, fontSize: 13.5, color: 'var(--text-tertiary)', fontStyle: 'italic' }}>
+            You skipped this question.
+          </p>
+        ) : userAnswerText && userAnswerText.trim() ? (
+          <p style={{ margin: 0, fontSize: 13.5, color: 'var(--text-primary)', lineHeight: 1.65, whiteSpace: 'pre-wrap' }}>
+            {userAnswerText}
+          </p>
+        ) : (
+          <p style={{ margin: 0, fontSize: 13.5, color: 'var(--text-tertiary)', fontStyle: 'italic' }}>
+            {emptyLabel}
+          </p>
+        )}
+      </div>
+
+      <div style={{
+        padding: '14px 16px',
+        background: 'var(--surface-alt)',
+        border: '1px solid var(--peach-200)',
+        borderLeft: '3px solid var(--orange-500)',
+        borderRadius: 'var(--r-sm)',
+      }}>
+        <div style={{
+          fontSize: 12, fontWeight: 700, color: 'var(--orange-600)',
+          textTransform: 'uppercase', marginBottom: 6, letterSpacing: '0.03em',
+        }}>
+          Actual Perfect Answer
+        </div>
+        <p style={{ margin: 0, fontSize: 13.5, color: 'var(--text-primary)', lineHeight: 1.65, whiteSpace: 'pre-wrap' }}>
+          {perfectAnswerText || 'Focus on concrete structure, mechanisms, and examples.'}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 // ── Evaluated Feedback Panel ─────────────────────────────────────────────────
-function QuestionFeedbackPanel({ answer }) {
+function QuestionFeedbackPanel({ answer, fallbackIdealAnswer }) {
   if (!answer || answer.skipped || !answer.feedback) return null;
   const fb = answer.feedback;
+  const perfectText = fb.improved_answer || fallbackIdealAnswer;
 
   return (
     <Card accent padding="22px" style={{ marginTop: 18 }}>
@@ -629,20 +772,13 @@ function QuestionFeedbackPanel({ answer }) {
         </div>
       </div>
 
-      {fb.improved_answer && (
-        <div style={{
-          padding: '14px 16px',
-          background: 'var(--surface-alt)',
-          border: '1px solid var(--border)',
-          borderRadius: 'var(--r-sm)',
-          marginBottom: fb.follow_up_question ? 12 : 0,
-        }}>
-          <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 6, textTransform: 'uppercase' }}>
-            Example Stronger Answer (Grounded in Your Profile)
-          </div>
-          <p style={{ margin: 0, fontSize: 13.5, color: 'var(--text-primary)', lineHeight: 1.65, whiteSpace: 'pre-wrap' }}>
-            {fb.improved_answer}
-          </p>
+      {perfectText && (
+        <div style={{ marginBottom: fb.follow_up_question ? 12 : 0 }}>
+          <AnswerComparisonGrid
+            userAnswerText={answer.answer_text}
+            isSkipped={false}
+            perfectAnswerText={perfectText}
+          />
         </div>
       )}
 
@@ -693,6 +829,7 @@ export default function InterviewCoach() {
   const [sessionWarnings, setSessionWarnings] = useState([]);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [showGoodHint, setShowGoodHint] = useState(false);
+  const [showIdealAnswer, setShowIdealAnswer] = useState(false);
 
   // Answer / action state
   const [draftText, setDraftText] = useState('');
@@ -804,6 +941,7 @@ export default function InterviewCoach() {
     }
     setActionError('');
     setShowGoodHint(false);
+    setShowIdealAnswer(false);
   }, [userId, activeSession?.id, activeSession?.status, currentQuestion?.id, currentAnswer?.answer_text]);
 
   const liveStats = useMemo(() => {
@@ -967,8 +1105,8 @@ export default function InterviewCoach() {
   const handleFinishSession = async () => {
     if (!activeSession || isCompleted || anyActionBusy) return;
 
-    if (liveStats.answeredCount === 0) {
-      setActionError('Answer at least one question before finishing the session.');
+    if (liveStats.answeredCount === 0 && liveStats.skippedCount === 0) {
+      setActionError('Answer or skip at least one question before finishing the session.');
       return;
     }
 
@@ -991,7 +1129,8 @@ export default function InterviewCoach() {
           : prev
       );
       fetchSessions();
-      toast.success('Interview completed! Your 7-day prep plan is ready.');
+      if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+      toast.success('Interview completed! All answers & your 7-day prep plan are ready.');
     } catch (err) {
       setActionError(formatInterviewError(err, 'finish'));
     } finally {
@@ -1146,7 +1285,11 @@ export default function InterviewCoach() {
                 This interview session is completed and read-only. Browse any question below to review your answers and AI feedback.
               </span>
             </Alert>
-            <SessionSummaryReport summary={activeSession.summary} />
+            <SessionSummaryReport
+              summary={activeSession.summary}
+              questions={questions}
+              answers={activeSession.answers || []}
+            />
           </>
         )}
 
@@ -1300,18 +1443,31 @@ export default function InterviewCoach() {
               </div>
             )}
 
-            {currentQuestion.what_good_looks_like && (
+            {(currentQuestion.what_good_looks_like || currentQuestion.ideal_answer || currentAnswer?.feedback?.improved_answer || activeSession.summary?.ideal_answers?.[currentQuestion.id]) && (
               <div style={{ marginBottom: 18 }}>
-                <Btn
-                  size="xs"
-                  variant="ghost"
-                  disabled={anyActionBusy}
-                  onClick={() => setShowGoodHint((v) => !v)}
-                >
-                  {showGoodHint ? <EyeOff size={13} /> : <Eye size={13} />}
-                  {showGoodHint ? 'Hide Evaluation Criteria' : 'Show What a Good Answer Covers'}
-                </Btn>
-                {showGoodHint && (
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                  {currentQuestion.what_good_looks_like && (
+                    <Btn
+                      size="xs"
+                      variant="ghost"
+                      disabled={anyActionBusy}
+                      onClick={() => setShowGoodHint((v) => !v)}
+                    >
+                      {showGoodHint ? <EyeOff size={13} /> : <Eye size={13} />}
+                      {showGoodHint ? 'Hide Evaluation Criteria' : 'Show What a Good Answer Covers'}
+                    </Btn>
+                  )}
+                  <Btn
+                    size="xs"
+                    variant={showIdealAnswer ? 'primary' : 'secondary'}
+                    disabled={anyActionBusy}
+                    onClick={() => setShowIdealAnswer((v) => !v)}
+                  >
+                    {showIdealAnswer ? <EyeOff size={13} /> : <Eye size={13} />}
+                    {showIdealAnswer ? 'Hide Answer' : 'Show Answer'}
+                  </Btn>
+                </div>
+                {showGoodHint && currentQuestion.what_good_looks_like && (
                   <div style={{
                     marginTop: 8,
                     padding: '10px 14px',
@@ -1323,6 +1479,21 @@ export default function InterviewCoach() {
                     lineHeight: 1.55,
                   }}>
                     {currentQuestion.what_good_looks_like}
+                  </div>
+                )}
+                {showIdealAnswer && (
+                  <div style={{ marginTop: 10 }}>
+                    <AnswerComparisonGrid
+                      userAnswerText={isCompleted ? (currentAnswer?.answer_text || '') : draftText}
+                      isSkipped={Boolean(currentAnswer?.skipped && !(isCompleted ? false : draftText.trim()))}
+                      perfectAnswerText={
+                        currentAnswer?.feedback?.improved_answer ||
+                        activeSession.summary?.ideal_answers?.[currentQuestion.id] ||
+                        currentQuestion.ideal_answer ||
+                        currentQuestion.what_good_looks_like
+                      }
+                      emptyLabel={isCompleted ? 'Not attempted.' : 'Not written yet.'}
+                    />
                   </div>
                 )}
               </div>
@@ -1455,7 +1626,10 @@ export default function InterviewCoach() {
             )}
 
             {/* Evaluated AI Feedback */}
-            <QuestionFeedbackPanel answer={currentAnswer} />
+            <QuestionFeedbackPanel
+              answer={currentAnswer}
+              fallbackIdealAnswer={currentQuestion.ideal_answer || currentQuestion.what_good_looks_like}
+            />
           </Card>
         )}
       </div>

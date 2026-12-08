@@ -41,12 +41,80 @@ const ALLOWED_LEVELS = new Set(['fresher', 'junior', 'mid']);
 const ALLOWED_FOCUS = new Set(['technical', 'hr', 'behavioral', 'project']);
 const MAX_ANSWER_CHARS = 4000;
 
+const FALLBACK_MODELS = ['gemini-flash-lite-latest', 'gemini-3.1-flash-lite'];
+
+function isTransientAiError(err) {
+  const msg = String(err?.message || '');
+  return /503|Service Unavailable|high demand|overloaded|UNAVAILABLE|429|RESOURCE_EXHAUSTED/i.test(msg);
+}
+
+/**
+ * Call geminiService.generateText with automatic fallback models when the
+ * default Gemini model experiences a temporary 503 high-demand spike.
+ */
+async function generateInterviewText(prompt) {
+  try {
+    return await generateText(prompt);
+  } catch (err) {
+    if (!isTransientAiError(err)) {
+      throw err;
+    }
+
+    let lastErr = err;
+    const configured = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+    for (const fallbackModel of FALLBACK_MODELS) {
+      if (fallbackModel === configured) continue;
+      logger.warn('Interview Coach falling back after Gemini transient error', {
+        failedModel: configured,
+        fallbackModel,
+        error: lastErr.message,
+      });
+      try {
+        return await generateText(prompt, fallbackModel);
+      } catch (fbErr) {
+        lastErr = fbErr;
+        if (!isTransientAiError(fbErr)) throw fbErr;
+      }
+    }
+    throw lastErr;
+  }
+}
+
 function safeParseJson(raw, fallback) {
   if (!raw) return fallback;
   try {
     return JSON.parse(raw);
   } catch {
     return fallback;
+  }
+}
+
+/**
+ * Parse a JSON object returned by Gemini defensively, stripping code fences
+ * and repairing common invalid backslash escapes or trailing commas.
+ */
+function parseAiJsonObject(raw) {
+  if (!raw || typeof raw !== 'string') {
+    return { parsed: null, error: 'Empty AI response' };
+  }
+  const cleaned = raw.replace(/```json\s*/gi, '').replace(/```\s*/g, '');
+  const match = cleaned.match(/\{[\s\S]*\}/);
+  if (!match) {
+    return { parsed: null, error: 'No JSON object found in AI response' };
+  }
+
+  const candidate = match[0];
+  try {
+    return { parsed: JSON.parse(candidate), error: null };
+  } catch (firstErr) {
+    try {
+      const repaired = candidate
+        .replace(/\\(?!["\\/bfnrtu])/g, '')
+        .replace(/,\s*([}\]])/g, '$1');
+      return { parsed: JSON.parse(repaired), error: null };
+    } catch {
+      return { parsed: null, error: firstErr.message };
+    }
   }
 }
 
@@ -221,7 +289,7 @@ INSTRUCTIONS:
 2. Ground technical, HR, behavioral, and project questions in the candidate's ACTUAL skills, internships/work experience, and projects from the profile/resume above.
 ${projectInstruction}
 3. Only assign category values from this exact list: ${effectiveFocus.join(', ')}.
-4. Every question must include why interviewers ask it and concrete criteria for a strong answer.
+4. Every question must include why interviewers ask it, concrete criteria for a strong answer, and a concise ideal sample answer (3-5 crisp sentences grounded ONLY in true facts from the candidate profile/resume, or best-practice domain phrasing if profile details are sparse — never invent fake employers or projects).
 5. Return ONLY valid JSON matching this schema:
 {
   "questions": [
@@ -229,22 +297,20 @@ ${projectInstruction}
       "category": "${effectiveFocus[0]}",
       "question": "string",
       "why_asked": "string",
-      "what_good_looks_like": "string"
+      "what_good_looks_like": "string",
+      "ideal_answer": "string"
     }
   ]
 }`;
 
-    const raw = await generateText(prompt);
+    const raw = await generateInterviewText(prompt);
     if (!raw || typeof raw !== 'string' || !raw.trim()) {
       return res.status(502).json({ error: 'AI returned an empty response while generating questions. Please try again.' });
     }
 
-    let parsed = null;
-    try {
-      const match = raw.match(/\{[\s\S]*\}/);
-      if (match) parsed = JSON.parse(match[0]);
-    } catch (parseErr) {
-      logger.warn('Interview start invalid AI JSON', { userId: req.user.id, error: parseErr.message });
+    const { parsed, error: parseErr } = parseAiJsonObject(raw);
+    if (parseErr) {
+      logger.warn('Interview start invalid AI JSON', { userId: req.user.id, error: parseErr });
       return res.status(502).json({ error: 'AI returned invalid JSON while generating questions. Please try again.' });
     }
 
@@ -262,6 +328,9 @@ ${projectInstruction}
         question: q.question.trim(),
         why_asked: typeof q.why_asked === 'string' ? q.why_asked.trim() : '',
         what_good_looks_like: typeof q.what_good_looks_like === 'string' ? q.what_good_looks_like.trim() : '',
+        ideal_answer: typeof q.ideal_answer === 'string' && q.ideal_answer.trim()
+          ? q.ideal_answer.trim()
+          : (typeof q.what_good_looks_like === 'string' ? q.what_good_looks_like.trim() : ''),
       }));
 
     if (questions.length === 0) {
@@ -305,6 +374,9 @@ ${projectInstruction}
     });
   } catch (err) {
     logger.error('POST /api/interview/start error', { userId: req.user?.id, error: err.message });
+    if (isTransientAiError(err)) {
+      return res.status(503).json({ error: 'AI service is temporarily busy due to high demand. Please try again in a few moments.' });
+    }
     return res.status(500).json({ error: err.message || 'Failed to start interview session.' });
   }
 });
@@ -376,17 +448,14 @@ ADDITIONAL RULES:
   "follow_up_question": "string"
 }`;
 
-    const raw = await generateText(prompt);
+    const raw = await generateInterviewText(prompt);
     if (!raw || typeof raw !== 'string' || !raw.trim()) {
       return res.status(502).json({ error: 'AI returned an empty evaluation. Your typed answer was kept — please try again.' });
     }
 
-    let parsed = null;
-    try {
-      const match = raw.match(/\{[\s\S]*\}/);
-      if (match) parsed = JSON.parse(match[0]);
-    } catch (parseErr) {
-      logger.warn('Interview answer invalid AI JSON', { userId: req.user.id, error: parseErr.message });
+    const { parsed, error: parseErr } = parseAiJsonObject(raw);
+    if (parseErr) {
+      logger.warn('Interview answer invalid AI JSON', { userId: req.user.id, error: parseErr });
       return res.status(502).json({ error: 'AI returned invalid JSON. Your typed answer was kept — please try again.' });
     }
 
@@ -465,6 +534,9 @@ ADDITIONAL RULES:
       sessionId: req.params.sessionId,
       error: err.message,
     });
+    if (isTransientAiError(err)) {
+      return res.status(503).json({ error: 'AI service is temporarily busy due to high demand. Your typed answer has been kept — please retry in a few moments.' });
+    }
     return res.status(500).json({ error: err.message || 'Failed to evaluate answer.' });
   }
 });
@@ -564,11 +636,27 @@ router.post('/:sessionId/finish', interviewAiLimiter, async (req, res) => {
 
     const stats = computeCategoryStats(questions, answerRows);
 
-    // Zero answered questions -> reject with no AI call
-    if (stats.answered_count === 0) {
+    // Must have answered or skipped at least one question before finishing
+    if (stats.answered_count === 0 && stats.skipped_count === 0) {
       return res.status(400).json({
-        error: 'Answer at least one question before finishing the session.',
+        error: 'Answer or skip questions before finishing the session.',
       });
+    }
+
+    const answerByQId = new Map(answerRows.map(a => [a.question_id, a]));
+    const idealAnswers = {};
+    const missingIdealQuestions = [];
+
+    for (const q of questions) {
+      const ans = answerByQId.get(q.id);
+      const fb = ans ? safeParseJson(ans.feedback_json, null) : null;
+      if (ans && !ans.skipped && fb?.improved_answer) {
+        idealAnswers[q.id] = fb.improved_answer;
+      } else if (typeof q.ideal_answer === 'string' && q.ideal_answer.trim()) {
+        idealAnswers[q.id] = q.ideal_answer.trim();
+      } else {
+        missingIdealQuestions.push(q);
+      }
     }
 
     const answeredDigest = answerRows
@@ -579,9 +667,25 @@ router.post('/:sessionId/finish', interviewAiLimiter, async (req, res) => {
       })
       .join('\n\n');
 
+    const skippedDigest = questions
+      .filter(q => {
+        const a = answerByQId.get(q.id);
+        return !a || a.skipped;
+      })
+      .map(q => `[${q.category}] ${q.question}`)
+      .join('\n');
+
     const categoryDigest = stats.by_category
       .map(c => `${c.category}: ${c.display} (answered ${c.answered}, skipped ${c.skipped})`)
       .join('\n');
+
+    const { userContext } = missingIdealQuestions.length > 0 || stats.answered_count === 0
+      ? getUserFullContext(req.user.id)
+      : { userContext: '' };
+
+    const missingBlock = missingIdealQuestions.length > 0
+      ? `\nQUESTIONS NEEDING IDEAL SAMPLE ANSWERS (write a concise 3-4 sentence strong ${session.level}-level model answer grounded in candidate profile/resume above without inventing fake employers/projects):\n${missingIdealQuestions.map(q => `- id: "${q.id}" | [${q.category}] ${q.question} (criteria: ${q.what_good_looks_like || 'clear & concrete'})`).join('\n')}\n`
+      : '';
 
     const prompt = `Summarize this candidate's mock interview performance and create a targeted 7-day preparation plan.
 
@@ -590,8 +694,8 @@ CATEGORY RESULTS (already calculated — do not recalculate numbers):
 ${categoryDigest}
 
 ANSWERED QUESTIONS & IDENTIFIED GAPS:
-${answeredDigest}
-
+${answeredDigest || 'Candidate skipped or left all questions unattempted — base weaknesses and 7-day plan on the unattempted topics and candidate profile.'}
+${skippedDigest ? `\nSKIPPED OR UNATTEMPTED TOPICS:\n${skippedDigest}\n` : ''}${userContext ? `\nCANDIDATE PROFILE & RESUME:\n${userContext.slice(0, 4000)}\n` : ''}${missingBlock}
 Return ONLY valid JSON:
 {
   "top_weaknesses": ["weakness 1", "weakness 2", "weakness 3"],
@@ -603,25 +707,38 @@ Return ONLY valid JSON:
     { "day": "Day 5", "focus": "topic", "tasks": ["task 1", "task 2"] },
     { "day": "Day 6", "focus": "topic", "tasks": ["task 1", "task 2"] },
     { "day": "Day 7", "focus": "topic", "tasks": ["task 1", "task 2"] }
-  ]
+  ]${missingIdealQuestions.length > 0 ? `,
+  "ideal_answers": [
+    { "question_id": "exact id from list", "ideal_answer": "concise 3-4 sentence strong answer" }
+  ]` : ''}
 }`;
 
-    const raw = await generateText(prompt);
+    const raw = await generateInterviewText(prompt);
     if (!raw || typeof raw !== 'string' || !raw.trim()) {
       return res.status(502).json({ error: 'AI returned an empty summary. Session kept open — please retry Finish.' });
     }
 
-    let parsed = null;
-    try {
-      const match = raw.match(/\{[\s\S]*\}/);
-      if (match) parsed = JSON.parse(match[0]);
-    } catch (parseErr) {
-      logger.warn('Interview finish invalid AI JSON', { userId: req.user.id, error: parseErr.message });
+    const { parsed, error: parseErr } = parseAiJsonObject(raw);
+    if (parseErr) {
+      logger.warn('Interview finish invalid AI JSON', { userId: req.user.id, error: parseErr });
       return res.status(502).json({ error: 'AI returned invalid JSON for summary. Session kept open — please retry Finish.' });
     }
 
     if (!parsed || !Array.isArray(parsed.top_weaknesses) || !Array.isArray(parsed.seven_day_plan)) {
       return res.status(502).json({ error: 'AI summary was incomplete. Session kept open — please retry Finish.' });
+    }
+
+    if (Array.isArray(parsed.ideal_answers)) {
+      for (const item of parsed.ideal_answers) {
+        if (item && typeof item.question_id === 'string' && typeof item.ideal_answer === 'string' && item.ideal_answer.trim()) {
+          idealAnswers[item.question_id] = item.ideal_answer.trim();
+        }
+      }
+    }
+    for (const q of questions) {
+      if (!idealAnswers[q.id]) {
+        idealAnswers[q.id] = q.what_good_looks_like || 'Focus on clear structure, technical specifics, and concrete examples.';
+      }
     }
 
     const summary = {
@@ -635,6 +752,7 @@ Return ONLY valid JSON:
           focus: String(d.focus || '').trim(),
           tasks: Array.isArray(d.tasks) ? d.tasks.map(t => String(t || '').trim()).filter(Boolean) : [],
         })),
+      ideal_answers: idealAnswers,
     };
 
     const nowIso = new Date().toISOString();
@@ -651,6 +769,9 @@ Return ONLY valid JSON:
       sessionId: req.params.sessionId,
       error: err.message,
     });
+    if (isTransientAiError(err)) {
+      return res.status(503).json({ error: 'AI service is temporarily busy due to high demand. Session kept open — please retry Finish.' });
+    }
     return res.status(500).json({ error: err.message || 'Failed to finish session.' });
   }
 });
