@@ -42,6 +42,7 @@ const resumeAnalyzerRoutes = require('./routes/resumeAnalyzer');
 const linkedinRoutes      = require('./routes/linkedin');
 const eventsRoutes        = require('./routes/events');
 const placementsRoutes    = require('./routes/placements');
+const interviewRoutes     = require('./routes/interview');
 const authMiddleware      = require('./middleware/auth');
 
 const app = express();
@@ -153,6 +154,9 @@ app.use('/api/email/generate', aiLimiter);
 app.use('/api/linkedin/analyze', aiLimiter);
 app.use('/api/linkedin/parse-file', aiLimiter);
 app.use('/api/placements/parse', aiLimiter);
+app.use('/api/interview/start', aiLimiter);
+app.use('/api/interview/:sessionId/answer', aiLimiter);
+app.use('/api/interview/:sessionId/finish', aiLimiter);
 
 // ─── Routes ───────────────────────────────────────────────────────────────────
 
@@ -174,6 +178,7 @@ app.use('/api/resume-analyzer', resumeAnalyzerRoutes);
 app.use('/api/linkedin', linkedinRoutes);
 app.use('/api/events', eventsRoutes);
 app.use('/api/placements', placementsRoutes);
+app.use('/api/interview', interviewRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {

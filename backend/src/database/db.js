@@ -980,6 +980,54 @@ const MIGRATIONS = [
       `);
     },
   },
+  {
+    id: '015_interview_coach',
+    up(d) {
+      d.exec(`
+        -- Interview Prep Coach sessions
+        CREATE TABLE IF NOT EXISTS interview_sessions (
+          id              TEXT PRIMARY KEY,
+          user_id         TEXT NOT NULL,
+          role            TEXT NOT NULL,
+          level           TEXT NOT NULL DEFAULT 'fresher' CHECK(level IN ('fresher','junior','mid')),
+          job_description TEXT,
+          focus_json      TEXT NOT NULL DEFAULT '[]',
+          questions_json  TEXT NOT NULL DEFAULT '[]',
+          summary_json    TEXT,
+          status          TEXT NOT NULL DEFAULT 'in_progress' CHECK(status IN ('in_progress','completed')),
+          created_at      DATETIME DEFAULT CURRENT_TIMESTAMP,
+          updated_at      DATETIME DEFAULT CURRENT_TIMESTAMP,
+          completed_at    DATETIME,
+          FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_interview_sessions_user
+          ON interview_sessions(user_id, created_at DESC);
+
+        -- Interview Prep Coach per-question answers & feedback
+        CREATE TABLE IF NOT EXISTS interview_answers (
+          id            TEXT PRIMARY KEY,
+          session_id    TEXT NOT NULL,
+          user_id       TEXT NOT NULL,
+          question_id   TEXT NOT NULL,
+          category      TEXT NOT NULL,
+          question_text TEXT NOT NULL,
+          answer_text   TEXT,
+          skipped       INTEGER NOT NULL DEFAULT 0,
+          score         REAL,
+          feedback_json TEXT,
+          created_at    DATETIME DEFAULT CURRENT_TIMESTAMP,
+          updated_at    DATETIME DEFAULT CURRENT_TIMESTAMP,
+          UNIQUE(session_id, question_id),
+          FOREIGN KEY (session_id) REFERENCES interview_sessions(id) ON DELETE CASCADE,
+          FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_interview_answers_session
+          ON interview_answers(session_id, question_id);
+      `);
+    },
+  },
 ];
 
 /**

@@ -18,6 +18,7 @@ const logger = require('../utils/logger');
 const ALLOWED_FEATURES = new Set([
   'linkedin',
   'placements',
+  'interview',
   'resume_analyzer',
   'resume_builder',
   'resume_tailor',
@@ -36,6 +37,7 @@ const ALLOWED_EVENT_TYPES = new Set([
   'analysis_completed',
   'drive_status_changed',
   'answer_submitted',
+  'question_skipped',
 ]);
 
 const MAX_PAYLOAD_BYTES = 4096;
