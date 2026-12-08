@@ -6,7 +6,7 @@ import React, { useState, useEffect } from 'react';
 import {
   LayoutDashboard, FileText, Crosshair, SendHorizonal, Mail, Compass,
   LogOut, Menu, X, Zap, Settings, Brain, WifiOff, Shield, BarChart2,
-  Scissors, CheckCircle, FileOutput, ScanSearch, ChevronLeft, Linkedin,
+  Scissors, CheckCircle, FileOutput, ScanSearch, ChevronLeft, Linkedin, GraduationCap,
 } from 'lucide-react';
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import useAuthStore from '../store/authStore';
@@ -43,6 +43,7 @@ const NAV_GROUPS = [
     label: 'Applications',
     items: [
       { to: '/applications',    icon: SendHorizonal, label: 'Applications' },
+      { to: '/placements',      icon: GraduationCap, label: 'Placements' },
       { to: '/email',           icon: Mail,          label: 'Email Apply' },
       { to: '/email-analytics', icon: BarChart2,     label: 'Email AI' },
     ],

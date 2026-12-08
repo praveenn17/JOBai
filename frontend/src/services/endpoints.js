@@ -172,6 +172,17 @@ export const ENDPOINTS = {
   events: {
     log: '/events',
   },
+
+  // ── Campus Placement Tracker ──────────────────────────────────────────────────
+  placements: {
+    list:        '/placements',
+    stats:       '/placements/stats',
+    create:      '/placements',
+    update:      '/placements/:id',
+    delete:      '/placements/:id',
+    eligibility: '/placements/:id/eligibility',
+    parse:       '/placements/parse',
+  },
 };
 
 

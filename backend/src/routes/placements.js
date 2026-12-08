@@ -913,18 +913,23 @@ const PARSE_FIELDS = [
   'allowed_branches', 'batch_year', 'rounds_json', 'link', 'notes',
 ];
 
+const ALL_BRANCH_NOTICE_REGEX = /\b(all\s+branch(es)?|any\s+branch(es)?|all\s+streams?|open\s+to\s+all)\b/i;
+
 function normalizeConfidenceMap(rawConf, normalizedDrive) {
   const conf = {};
   for (const field of PARSE_FIELDS) {
-    const val = rawConf && typeof rawConf === 'object' ? rawConf[field] : null;
-    if (val === 'high' || val === 'low') {
-      conf[field] = val;
-    } else {
-      const hasVal = Array.isArray(normalizedDrive[field])
-        ? normalizedDrive[field].length > 0
-        : normalizedDrive[field] !== null && normalizedDrive[field] !== undefined && normalizedDrive[field] !== '';
-      conf[field] = hasVal ? 'high' : 'low';
+    const hasVal = Array.isArray(normalizedDrive[field])
+      ? normalizedDrive[field].length > 0
+      : normalizedDrive[field] !== null && normalizedDrive[field] !== undefined && normalizedDrive[field] !== '';
+
+    // Null or empty fields are ALWAYS low confidence regardless of AI hint
+    if (!hasVal) {
+      conf[field] = 'low';
+      continue;
     }
+
+    const val = rawConf && typeof rawConf === 'object' ? rawConf[field] : null;
+    conf[field] = val === 'low' ? 'low' : 'high';
   }
   return conf;
 }
@@ -938,6 +943,15 @@ function normalizeParsedDrive(rawDrive) {
 
   const rawMode = cleanOptionalText(rawDrive.mode);
   const normalizedMode = rawMode && ALLOWED_MODES.has(rawMode.toLowerCase()) ? rawMode.toLowerCase() : null;
+  const eligibilityText = cleanOptionalText(rawDrive.eligibility_text);
+
+  let allowedBranches = normalizeBranches(rawDrive.allowed_branches);
+  const mentionsAllInBranches = allowedBranches.some((b) => ALL_BRANCH_NOTICE_REGEX.test(b));
+  const mentionsAllInText = eligibilityText && ALL_BRANCH_NOTICE_REGEX.test(eligibilityText);
+
+  if (mentionsAllInBranches || (allowedBranches.length === 0 && mentionsAllInText)) {
+    allowedBranches = ['All Branches'];
+  }
 
   const drive = {
     company: company || '',
@@ -947,10 +961,10 @@ function normalizeParsedDrive(rawDrive) {
     ctc_lpa: cleanOptionalNumber(rawDrive.ctc_lpa),
     location: cleanOptionalText(rawDrive.location),
     mode: normalizedMode,
-    eligibility_text: cleanOptionalText(rawDrive.eligibility_text),
+    eligibility_text: eligibilityText,
     min_cgpa: cleanOptionalNumber(rawDrive.min_cgpa),
     max_backlogs: cleanOptionalInt(rawDrive.max_backlogs),
-    allowed_branches: normalizeBranches(rawDrive.allowed_branches),
+    allowed_branches: allowedBranches,
     batch_year: cleanOptionalText(rawDrive.batch_year),
     rounds_json: normalizeRounds(rawDrive.rounds_json),
     link: cleanOptionalText(rawDrive.link),
