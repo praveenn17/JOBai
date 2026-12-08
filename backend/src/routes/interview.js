@@ -184,7 +184,18 @@ function normalizeQuestionCategory(rawCat, allowedFocus) {
   return allowedFocus[0] || 'technical';
 }
 
-function computeCategoryStats(questions, answers) {
+function getViewedQuestionSet(db, sessionId, userId) {
+  const rows = db.prepare(
+    'SELECT question_id FROM interview_answer_views WHERE session_id = ? AND user_id = ?'
+  ).all(sessionId, userId);
+  return new Set(rows.map(r => r.question_id));
+}
+
+function computeCategoryStats(questions, answers, viewedQuestionIds = new Set()) {
+  const viewedSet = viewedQuestionIds instanceof Set
+    ? viewedQuestionIds
+    : new Set(Array.isArray(viewedQuestionIds) ? viewedQuestionIds : []);
+
   const answerByQId = new Map();
   for (const a of answers) {
     answerByQId.set(a.question_id, a);
@@ -194,18 +205,27 @@ function computeCategoryStats(questions, answers) {
   for (const q of questions) {
     const cat = q.category || 'technical';
     if (!buckets.has(cat)) {
-      buckets.set(cat, { category: cat, total: 0, answered: 0, skipped: 0, scoreSum: 0 });
+      buckets.set(cat, { category: cat, total: 0, answered: 0, skipped: 0, viewed: 0, countedForAvg: 0, scoreSum: 0 });
     }
     const b = buckets.get(cat);
     b.total += 1;
 
     const ans = answerByQId.get(q.id);
+    const isViewed = viewedSet.has(q.id) || Boolean(ans?.answer_viewed);
+    if (isViewed) {
+      b.viewed += 1;
+    }
+
     if (ans) {
       if (ans.skipped) {
         b.skipped += 1;
       } else if (typeof ans.score === 'number' && Number.isFinite(ans.score)) {
         b.answered += 1;
-        b.scoreSum += ans.score;
+        // Answers submitted after viewing the ideal answer are excluded from score averages
+        if (!isViewed) {
+          b.countedForAvg += 1;
+          b.scoreSum += ans.score;
+        }
       }
     }
   }
@@ -213,29 +233,38 @@ function computeCategoryStats(questions, answers) {
   const by_category = [];
   let totalAnswered = 0;
   let totalSkipped = 0;
+  let totalViewed = 0;
+  let totalCountedForAvg = 0;
   let totalScoreSum = 0;
 
   for (const b of buckets.values()) {
-    const avg = b.answered > 0 ? Math.round((b.scoreSum / b.answered) * 10) / 10 : null;
+    const avg = b.countedForAvg > 0 ? Math.round((b.scoreSum / b.countedForAvg) * 10) / 10 : null;
     by_category.push({
       category: b.category,
       total: b.total,
       answered: b.answered,
       skipped: b.skipped,
+      viewed: b.viewed,
+      counted_for_average: b.countedForAvg,
       average_score: avg,
       display: avg !== null ? `${avg}/10` : 'not attempted',
     });
     totalAnswered += b.answered;
     totalSkipped += b.skipped;
+    totalViewed += b.viewed;
+    totalCountedForAvg += b.countedForAvg;
     totalScoreSum += b.scoreSum;
   }
 
-  const overall_average = totalAnswered > 0 ? Math.round((totalScoreSum / totalAnswered) * 10) / 10 : null;
+  const overall_average = totalCountedForAvg > 0
+    ? Math.round((totalScoreSum / totalCountedForAvg) * 10) / 10
+    : null;
   return {
     by_category,
     total_questions: questions.length,
     answered_count: totalAnswered,
     skipped_count: totalSkipped,
+    viewed_count: totalViewed,
     overall_average,
   };
 }
@@ -289,8 +318,13 @@ INSTRUCTIONS:
 2. Ground technical, HR, behavioral, and project questions in the candidate's ACTUAL skills, internships/work experience, and projects from the profile/resume above.
 ${projectInstruction}
 3. Only assign category values from this exact list: ${effectiveFocus.join(', ')}.
-4. Every question must include why interviewers ask it, concrete criteria for a strong answer, and a concise ideal sample answer (3-5 crisp sentences grounded ONLY in true facts from the candidate profile/resume, or best-practice domain phrasing if profile details are sparse — never invent fake employers or projects).
-5. Return ONLY valid JSON matching this schema:
+4. Every question must include why interviewers ask it, concrete criteria for a strong answer, and a concise ideal_answer.
+5. CRITICAL RULES FOR ideal_answer:
+   - Write 3-5 crisp sentences giving an actual strong ${level}-level answer (spoken interview phrasing).
+   - Reference ONLY skills, projects, internships, education, or achievements explicitly present in CANDIDATE PROFILE & RESUME above.
+   - NEVER invent projects, companies/employers, job titles, courses, or fake numbers/metrics (such as "reduced latency by 40%", "handled 10,000 users", or "team of 5") unless those exact numbers exist in CANDIDATE PROFILE & RESUME above.
+   - If the candidate profile/resume lacks a relevant project or metric for a question, explain the technical steps, reasoning, and trade-offs cleanly in general terms without fabricating experience or numbers.
+6. Return ONLY valid JSON matching this schema:
 {
   "questions": [
     {
@@ -330,7 +364,7 @@ ${projectInstruction}
         what_good_looks_like: typeof q.what_good_looks_like === 'string' ? q.what_good_looks_like.trim() : '',
         ideal_answer: typeof q.ideal_answer === 'string' && q.ideal_answer.trim()
           ? q.ideal_answer.trim()
-          : (typeof q.what_good_looks_like === 'string' ? q.what_good_looks_like.trim() : ''),
+          : null,
       }));
 
     if (questions.length === 0) {
@@ -365,6 +399,7 @@ ${projectInstruction}
         focus: effectiveFocus,
         questions,
         answers: [],
+        viewed_question_ids: [],
         summary: null,
         ratings: {},
         status: 'in_progress',
@@ -505,6 +540,11 @@ ADDITIONAL RULES:
     db.prepare('UPDATE interview_sessions SET updated_at = ? WHERE id = ? AND user_id = ?')
       .run(nowIso, session.id, req.user.id);
 
+    const viewedRow = db.prepare(
+      'SELECT 1 FROM interview_answer_views WHERE session_id = ? AND user_id = ? AND question_id = ?'
+    ).get(session.id, req.user.id, questionObj.id);
+    const answerViewed = Boolean(viewedRow);
+
     logFeatureEvent({
       userId: req.user.id,
       feature: 'interview',
@@ -514,6 +554,7 @@ ADDITIONAL RULES:
         session_id: session.id,
         category: questionObj.category,
         score,
+        answer_viewed: answerViewed,
       },
     });
 
@@ -523,6 +564,7 @@ ADDITIONAL RULES:
         category: questionObj.category,
         answer_text: trimmedAnswer,
         skipped: false,
+        answer_viewed: answerViewed,
         score,
         feedback,
         updated_at: nowIso,
@@ -613,6 +655,62 @@ router.post('/:sessionId/skip', (req, res) => {
   }
 });
 
+// ─── POST /api/interview/:sessionId/view-answer ──────────────────────────────
+router.post('/:sessionId/view-answer', (req, res) => {
+  try {
+    const db = getDb();
+    const session = db.prepare(
+      'SELECT * FROM interview_sessions WHERE id = ? AND user_id = ?'
+    ).get(req.params.sessionId, req.user.id);
+
+    if (!session) {
+      return res.status(404).json({ error: 'Interview session not found.' });
+    }
+    if (session.status === 'completed') {
+      return res.status(400).json({ error: 'This interview session is completed and read-only.' });
+    }
+
+    const { question_id } = req.body || {};
+    const questions = safeParseJson(session.questions_json, []);
+    const questionObj = questions.find(q => q.id === question_id);
+    if (!questionObj) {
+      return res.status(400).json({ error: 'Question not found in this interview session.' });
+    }
+
+    const existingAnswer = db.prepare(
+      'SELECT skipped, score FROM interview_answers WHERE session_id = ? AND user_id = ? AND question_id = ?'
+    ).get(session.id, req.user.id, questionObj.id);
+
+    // If user already submitted an evaluated answer BEFORE clicking Show Answer, preserve their earned score
+    if (existingAnswer && existingAnswer.skipped === 0 && typeof existingAnswer.score === 'number') {
+      return res.json({
+        answer_viewed: false,
+        already_submitted: true,
+        question_id: questionObj.id,
+      });
+    }
+
+    const nowIso = new Date().toISOString();
+    db.prepare(`
+      INSERT OR IGNORE INTO interview_answer_views (id, session_id, user_id, question_id, viewed_at)
+      VALUES (?, ?, ?, ?, ?)
+    `).run(uuidv4(), session.id, req.user.id, questionObj.id, nowIso);
+
+    return res.json({
+      answer_viewed: true,
+      already_submitted: false,
+      question_id: questionObj.id,
+    });
+  } catch (err) {
+    logger.error('POST /api/interview/:sessionId/view-answer error', {
+      userId: req.user?.id,
+      sessionId: req.params.sessionId,
+      error: err.message,
+    });
+    return res.status(500).json({ error: 'Failed to record Show Answer state.' });
+  }
+});
+
 // ─── POST /api/interview/:sessionId/finish ───────────────────────────────────
 router.post('/:sessionId/finish', interviewAiLimiter, async (req, res) => {
   try {
@@ -633,59 +731,43 @@ router.post('/:sessionId/finish', interviewAiLimiter, async (req, res) => {
     const answerRows = db.prepare(
       'SELECT * FROM interview_answers WHERE session_id = ? AND user_id = ?'
     ).all(session.id, req.user.id);
+    const viewedSet = getViewedQuestionSet(db, session.id, req.user.id);
 
-    const stats = computeCategoryStats(questions, answerRows);
+    const stats = computeCategoryStats(questions, answerRows, viewedSet);
 
-    // Must have answered or skipped at least one question before finishing
-    if (stats.answered_count === 0 && stats.skipped_count === 0) {
+    // Must have interacted with at least one question before finishing
+    if (stats.answered_count === 0 && stats.skipped_count === 0 && stats.viewed_count === 0) {
       return res.status(400).json({
-        error: 'Answer or skip questions before finishing the session.',
+        error: 'Answer, skip, or view at least one question before finishing the session.',
       });
     }
 
     const answerByQId = new Map(answerRows.map(a => [a.question_id, a]));
-    const idealAnswers = {};
-    const missingIdealQuestions = [];
-
-    for (const q of questions) {
-      const ans = answerByQId.get(q.id);
-      const fb = ans ? safeParseJson(ans.feedback_json, null) : null;
-      if (ans && !ans.skipped && fb?.improved_answer) {
-        idealAnswers[q.id] = fb.improved_answer;
-      } else if (typeof q.ideal_answer === 'string' && q.ideal_answer.trim()) {
-        idealAnswers[q.id] = q.ideal_answer.trim();
-      } else {
-        missingIdealQuestions.push(q);
-      }
-    }
 
     const answeredDigest = answerRows
       .filter(a => !a.skipped && typeof a.score === 'number')
       .map(a => {
         const fb = safeParseJson(a.feedback_json, {});
-        return `[${a.category}] Q: ${a.question_text}\nScore: ${a.score}/10\nGaps: ${(fb.gaps || []).join('; ') || 'None noted'}`;
+        const viewedTag = viewedSet.has(a.question_id) ? ' [answer viewed before submit - excluded from average]' : '';
+        return `[${a.category}]${viewedTag} Q: ${a.question_text}\nScore: ${a.score}/10\nGaps: ${(fb.gaps || []).join('; ') || 'None noted'}`;
       })
       .join('\n\n');
 
-    const skippedDigest = questions
+    const unattemptedOrSkippedDigest = questions
       .filter(q => {
         const a = answerByQId.get(q.id);
-        return !a || a.skipped;
+        return !a || a.skipped || viewedSet.has(q.id);
       })
       .map(q => `[${q.category}] ${q.question}`)
       .join('\n');
 
     const categoryDigest = stats.by_category
-      .map(c => `${c.category}: ${c.display} (answered ${c.answered}, skipped ${c.skipped})`)
+      .map(c => `${c.category}: ${c.display} (answered ${c.answered}, skipped ${c.skipped}, answer viewed ${c.viewed})`)
       .join('\n');
 
-    const { userContext } = missingIdealQuestions.length > 0 || stats.answered_count === 0
+    const { userContext } = stats.answered_count === 0
       ? getUserFullContext(req.user.id)
       : { userContext: '' };
-
-    const missingBlock = missingIdealQuestions.length > 0
-      ? `\nQUESTIONS NEEDING IDEAL SAMPLE ANSWERS (write a concise 3-4 sentence strong ${session.level}-level model answer grounded in candidate profile/resume above without inventing fake employers/projects):\n${missingIdealQuestions.map(q => `- id: "${q.id}" | [${q.category}] ${q.question} (criteria: ${q.what_good_looks_like || 'clear & concrete'})`).join('\n')}\n`
-      : '';
 
     const prompt = `Summarize this candidate's mock interview performance and create a targeted 7-day preparation plan.
 
@@ -694,8 +776,8 @@ CATEGORY RESULTS (already calculated — do not recalculate numbers):
 ${categoryDigest}
 
 ANSWERED QUESTIONS & IDENTIFIED GAPS:
-${answeredDigest || 'Candidate skipped or left all questions unattempted — base weaknesses and 7-day plan on the unattempted topics and candidate profile.'}
-${skippedDigest ? `\nSKIPPED OR UNATTEMPTED TOPICS:\n${skippedDigest}\n` : ''}${userContext ? `\nCANDIDATE PROFILE & RESUME:\n${userContext.slice(0, 4000)}\n` : ''}${missingBlock}
+${answeredDigest || 'Candidate skipped or viewed answers without unassisted scoring — base weaknesses and 7-day plan on the unattempted/skipped topics and candidate profile.'}
+${unattemptedOrSkippedDigest ? `\nSKIPPED, VIEWED, OR UNATTEMPTED TOPICS:\n${unattemptedOrSkippedDigest}\n` : ''}${userContext ? `\nCANDIDATE PROFILE & RESUME:\n${userContext.slice(0, 4000)}\n` : ''}
 Return ONLY valid JSON:
 {
   "top_weaknesses": ["weakness 1", "weakness 2", "weakness 3"],
@@ -707,10 +789,7 @@ Return ONLY valid JSON:
     { "day": "Day 5", "focus": "topic", "tasks": ["task 1", "task 2"] },
     { "day": "Day 6", "focus": "topic", "tasks": ["task 1", "task 2"] },
     { "day": "Day 7", "focus": "topic", "tasks": ["task 1", "task 2"] }
-  ]${missingIdealQuestions.length > 0 ? `,
-  "ideal_answers": [
-    { "question_id": "exact id from list", "ideal_answer": "concise 3-4 sentence strong answer" }
-  ]` : ''}
+  ]
 }`;
 
     const raw = await generateInterviewText(prompt);
@@ -728,19 +807,6 @@ Return ONLY valid JSON:
       return res.status(502).json({ error: 'AI summary was incomplete. Session kept open — please retry Finish.' });
     }
 
-    if (Array.isArray(parsed.ideal_answers)) {
-      for (const item of parsed.ideal_answers) {
-        if (item && typeof item.question_id === 'string' && typeof item.ideal_answer === 'string' && item.ideal_answer.trim()) {
-          idealAnswers[item.question_id] = item.ideal_answer.trim();
-        }
-      }
-    }
-    for (const q of questions) {
-      if (!idealAnswers[q.id]) {
-        idealAnswers[q.id] = q.what_good_looks_like || 'Focus on clear structure, technical specifics, and concrete examples.';
-      }
-    }
-
     const summary = {
       ...stats,
       top_weaknesses: parsed.top_weaknesses.map(w => String(w || '').trim()).filter(Boolean).slice(0, 3),
@@ -752,7 +818,6 @@ Return ONLY valid JSON:
           focus: String(d.focus || '').trim(),
           tasks: Array.isArray(d.tasks) ? d.tasks.map(t => String(t || '').trim()).filter(Boolean) : [],
         })),
-      ideal_answers: idealAnswers,
     };
 
     const nowIso = new Date().toISOString();
@@ -793,7 +858,8 @@ router.get('/sessions', (req, res) => {
       const answerRows = db.prepare(
         'SELECT question_id, category, skipped, score FROM interview_answers WHERE session_id = ? AND user_id = ?'
       ).all(s.id, req.user.id);
-      const stats = computeCategoryStats(questions, answerRows);
+      const viewedSet = getViewedQuestionSet(db, s.id, req.user.id);
+      const stats = computeCategoryStats(questions, answerRows, viewedSet);
 
       return {
         id: s.id,
@@ -804,6 +870,7 @@ router.get('/sessions', (req, res) => {
         total_questions: stats.total_questions,
         answered_count: stats.answered_count,
         skipped_count: stats.skipped_count,
+        viewed_count: stats.viewed_count,
         overall_average: stats.overall_average,
         created_at: s.created_at,
         updated_at: s.updated_at,
@@ -834,12 +901,14 @@ router.get('/:id', (req, res) => {
     const answerRows = db.prepare(
       'SELECT * FROM interview_answers WHERE session_id = ? AND user_id = ?'
     ).all(row.id, req.user.id);
+    const viewedSet = getViewedQuestionSet(db, row.id, req.user.id);
 
     const answers = answerRows.map(a => ({
       question_id: a.question_id,
       category: a.category,
       answer_text: a.answer_text,
       skipped: a.skipped === 1,
+      answer_viewed: viewedSet.has(a.question_id),
       score: a.score,
       feedback: safeParseJson(a.feedback_json, null),
       updated_at: a.updated_at,
@@ -857,6 +926,7 @@ router.get('/:id', (req, res) => {
         focus: safeParseJson(row.focus_json, []),
         questions,
         answers,
+        viewed_question_ids: [...viewedSet],
         summary: safeParseJson(row.summary_json, null),
         ratings,
         status: row.status,

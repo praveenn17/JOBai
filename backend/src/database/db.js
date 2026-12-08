@@ -1028,6 +1028,27 @@ const MIGRATIONS = [
       `);
     },
   },
+  {
+    id: '016_interview_answer_views',
+    up(d) {
+      d.exec(`
+        -- Tracks questions where the candidate clicked Show Answer before submitting
+        CREATE TABLE IF NOT EXISTS interview_answer_views (
+          id          TEXT PRIMARY KEY,
+          session_id  TEXT NOT NULL,
+          user_id     TEXT NOT NULL,
+          question_id TEXT NOT NULL,
+          viewed_at   DATETIME DEFAULT CURRENT_TIMESTAMP,
+          UNIQUE(session_id, question_id),
+          FOREIGN KEY (session_id) REFERENCES interview_sessions(id) ON DELETE CASCADE,
+          FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_interview_answer_views_session
+          ON interview_answer_views(session_id, question_id);
+      `);
+    },
+  },
 ];
 
 /**

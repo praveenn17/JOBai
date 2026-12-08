@@ -156,31 +156,37 @@ function formatDateShort(iso) {
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
-function computeLiveCategoryCounts(questions = [], answers = []) {
+function computeLiveCategoryCounts(questions = [], answers = [], viewedSet = new Set()) {
   const answerMap = new Map(answers.map((a) => [a.question_id, a]));
   const buckets = new Map();
 
   for (const q of questions) {
     const cat = q.category || 'technical';
     if (!buckets.has(cat)) {
-      buckets.set(cat, { category: cat, total: 0, answered: 0, skipped: 0, scoreSum: 0 });
+      buckets.set(cat, { category: cat, total: 0, answered: 0, skipped: 0, viewed: 0, countedForAvg: 0, scoreSum: 0 });
     }
     const b = buckets.get(cat);
     b.total += 1;
     const ans = answerMap.get(q.id);
+    const isViewed = viewedSet.has(q.id) || Boolean(ans?.answer_viewed);
+    if (isViewed) b.viewed += 1;
+
     if (ans) {
       if (ans.skipped) {
         b.skipped += 1;
       } else if (typeof ans.score === 'number') {
         b.answered += 1;
-        b.scoreSum += ans.score;
+        if (!isViewed) {
+          b.countedForAvg += 1;
+          b.scoreSum += ans.score;
+        }
       }
     }
   }
 
   return Array.from(buckets.values()).map((b) => ({
     ...b,
-    average_score: b.answered > 0 ? Math.round((b.scoreSum / b.answered) * 10) / 10 : null,
+    average_score: b.countedForAvg > 0 ? Math.round((b.scoreSum / b.countedForAvg) * 10) / 10 : null,
   }));
 }
 
@@ -417,7 +423,7 @@ function SessionHistoryList({
 }
 
 // ── Completed Summary Report ─────────────────────────────────────────────────
-function SessionSummaryReport({ summary, questions = [], answers = [] }) {
+function SessionSummaryReport({ summary, questions = [], answers = [], viewedQuestionIds = new Set() }) {
   const [showAllAnswers, setShowAllAnswers] = useState(true);
 
   if (!summary) return null;
@@ -425,7 +431,6 @@ function SessionSummaryReport({ summary, questions = [], answers = [] }) {
   const categories = Array.isArray(summary.by_category) ? summary.by_category : [];
   const weaknesses = Array.isArray(summary.top_weaknesses) ? summary.top_weaknesses : [];
   const plan = Array.isArray(summary.seven_day_plan) ? summary.seven_day_plan : [];
-  const idealMap = summary.ideal_answers && typeof summary.ideal_answers === 'object' ? summary.ideal_answers : {};
   const answerByQId = new Map((answers || []).map((a) => [a.question_id, a]));
 
   return (
@@ -481,7 +486,7 @@ function SessionSummaryReport({ summary, questions = [], answers = [] }) {
       </h3>
       <div className="resp-grid-2" style={{ marginBottom: 22 }}>
         {categories.map((cat) => {
-          const notAttempted = cat.answered === 0 || cat.average_score === null || cat.average_score === undefined;
+          const notAttempted = cat.average_score === null || cat.average_score === undefined;
           return (
             <div key={cat.category} style={{
               padding: '14px 16px',
@@ -498,7 +503,7 @@ function SessionSummaryReport({ summary, questions = [], answers = [] }) {
                   {CATEGORY_LABELS[cat.category] || cat.category}
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>
-                  {cat.answered} answered · {cat.skipped} skipped · {cat.total} total
+                  {cat.answered} answered · {cat.skipped} skipped{cat.viewed > 0 ? ` · ${cat.viewed} answer viewed` : ''} · {cat.total} total
                 </div>
               </div>
               <Badge color={notAttempted ? 'gray' : scoreColor(cat.average_score)}>
@@ -604,12 +609,10 @@ function SessionSummaryReport({ summary, questions = [], answers = [] }) {
                 const ans = answerByQId.get(q.id);
                 const isAnsSkipped = Boolean(ans?.skipped);
                 const isEvaluated = Boolean(ans && !ans.skipped && typeof ans.score === 'number');
-                const perfectAnswer =
-                  ans?.feedback?.improved_answer ||
-                  idealMap[q.id] ||
-                  q.ideal_answer ||
-                  q.what_good_looks_like ||
-                  'Focus on structured reasoning and real examples.';
+                const isViewed = viewedQuestionIds.has(q.id) || Boolean(ans?.answer_viewed);
+                const questionIdealAnswer = typeof q.ideal_answer === 'string' && q.ideal_answer.trim()
+                  ? q.ideal_answer.trim()
+                  : null;
 
                 return (
                   <div key={q.id} style={{
@@ -625,11 +628,14 @@ function SessionSummaryReport({ summary, questions = [], answers = [] }) {
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                         <Badge color="orange">Q{idx + 1}</Badge>
                         <Badge color="purple">{CATEGORY_LABELS[q.category] || q.category}</Badge>
+                        {isViewed && <Badge color="yellow">Answer Viewed (Excluded from Avg)</Badge>}
                       </div>
                       {isEvaluated ? (
                         <Badge color={scoreColor(ans.score)}>Score: {ans.score} / 10</Badge>
                       ) : isAnsSkipped ? (
                         <Badge color="yellow">Skipped</Badge>
+                      ) : isViewed ? (
+                        <Badge color="purple">Answer Viewed</Badge>
                       ) : (
                         <Badge color="gray">Not Attempted</Badge>
                       )}
@@ -645,9 +651,29 @@ function SessionSummaryReport({ summary, questions = [], answers = [] }) {
                     <AnswerComparisonGrid
                       userAnswerText={ans?.answer_text || ''}
                       isSkipped={isAnsSkipped}
-                      perfectAnswerText={perfectAnswer}
-                      emptyLabel="Not attempted."
+                      idealAnswerText={questionIdealAnswer}
+                      emptyLabel={isViewed ? 'No answer submitted (answer viewed).' : 'Not attempted.'}
                     />
+
+                    {isEvaluated && ans?.feedback?.improved_answer && (
+                      <div style={{
+                        marginTop: 12,
+                        padding: '12px 14px',
+                        background: 'var(--surface-alt)',
+                        border: '1px solid var(--border)',
+                        borderRadius: 'var(--r-sm)',
+                      }}>
+                        <div style={{
+                          fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)',
+                          marginBottom: 4, textTransform: 'uppercase', letterSpacing: '0.03em',
+                        }}>
+                          Your answer, improved
+                        </div>
+                        <p style={{ margin: 0, fontSize: 13.5, color: 'var(--text-primary)', lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>
+                          {ans.feedback.improved_answer}
+                        </p>
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -660,7 +686,9 @@ function SessionSummaryReport({ summary, questions = [], answers = [] }) {
 }
 
 // ── Side-by-Side Answer Comparison Box ─────────────────────────────────────
-function AnswerComparisonGrid({ userAnswerText, isSkipped, perfectAnswerText, emptyLabel = 'Not answered.' }) {
+function AnswerComparisonGrid({ userAnswerText, isSkipped, idealAnswerText, emptyLabel = 'Not answered.' }) {
+  const hasIdeal = typeof idealAnswerText === 'string' && idealAnswerText.trim().length > 0;
+
   return (
     <div className="resp-grid-2">
       <div style={{
@@ -701,21 +729,27 @@ function AnswerComparisonGrid({ userAnswerText, isSkipped, perfectAnswerText, em
           fontSize: 12, fontWeight: 700, color: 'var(--orange-600)',
           textTransform: 'uppercase', marginBottom: 6, letterSpacing: '0.03em',
         }}>
-          Actual Perfect Answer
+          Ideal Answer
         </div>
-        <p style={{ margin: 0, fontSize: 13.5, color: 'var(--text-primary)', lineHeight: 1.65, whiteSpace: 'pre-wrap' }}>
-          {perfectAnswerText || 'Focus on concrete structure, mechanisms, and examples.'}
-        </p>
+        {hasIdeal ? (
+          <p style={{ margin: 0, fontSize: 13.5, color: 'var(--text-primary)', lineHeight: 1.65, whiteSpace: 'pre-wrap' }}>
+            {idealAnswerText}
+          </p>
+        ) : (
+          <p style={{ margin: 0, fontSize: 13.5, color: 'var(--text-tertiary)', fontStyle: 'italic' }}>
+            Ideal answer is not available for this session.
+          </p>
+        )}
       </div>
     </div>
   );
 }
 
 // ── Evaluated Feedback Panel ─────────────────────────────────────────────────
-function QuestionFeedbackPanel({ answer, fallbackIdealAnswer }) {
+function QuestionFeedbackPanel({ answer, idealAnswerText }) {
   if (!answer || answer.skipped || !answer.feedback) return null;
   const fb = answer.feedback;
-  const perfectText = fb.improved_answer || fallbackIdealAnswer;
+  const hasIdeal = typeof idealAnswerText === 'string' && idealAnswerText.trim().length > 0;
 
   return (
     <Card accent padding="22px" style={{ marginTop: 18 }}>
@@ -723,12 +757,17 @@ function QuestionFeedbackPanel({ answer, fallbackIdealAnswer }) {
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         gap: 12, flexWrap: 'wrap', marginBottom: 14,
       }}>
-        <h3 style={{
-          margin: 0, fontSize: 17, fontWeight: 700,
-          color: 'var(--text-primary)', fontFamily: 'var(--font-heading)',
-        }}>
-          AI Coach Evaluation
-        </h3>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <h3 style={{
+            margin: 0, fontSize: 17, fontWeight: 700,
+            color: 'var(--text-primary)', fontFamily: 'var(--font-heading)',
+          }}>
+            AI Coach Evaluation
+          </h3>
+          {answer.answer_viewed && (
+            <Badge color="yellow">Answer Viewed · Excluded from Avg</Badge>
+          )}
+        </div>
         <Badge color={scoreColor(answer.score)}>
           Score: {answer.score} / 10
         </Badge>
@@ -772,13 +811,28 @@ function QuestionFeedbackPanel({ answer, fallbackIdealAnswer }) {
         </div>
       </div>
 
-      {perfectText && (
-        <div style={{ marginBottom: fb.follow_up_question ? 12 : 0 }}>
-          <AnswerComparisonGrid
-            userAnswerText={answer.answer_text}
-            isSkipped={false}
-            perfectAnswerText={perfectText}
-          />
+      <div style={{ marginBottom: fb.improved_answer || fb.follow_up_question ? 14 : 0 }}>
+        <AnswerComparisonGrid
+          userAnswerText={answer.answer_text}
+          isSkipped={false}
+          idealAnswerText={hasIdeal ? idealAnswerText : null}
+        />
+      </div>
+
+      {fb.improved_answer && (
+        <div style={{
+          padding: '14px 16px',
+          background: 'var(--surface-alt)',
+          border: '1px solid var(--border)',
+          borderRadius: 'var(--r-sm)',
+          marginBottom: fb.follow_up_question ? 12 : 0,
+        }}>
+          <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 6, textTransform: 'uppercase' }}>
+            Your answer, improved
+          </div>
+          <p style={{ margin: 0, fontSize: 13.5, color: 'var(--text-primary)', lineHeight: 1.65, whiteSpace: 'pre-wrap' }}>
+            {fb.improved_answer}
+          </p>
         </div>
       )}
 
@@ -837,9 +891,10 @@ export default function InterviewCoach() {
   const [submitting, setSubmitting] = useState(false);
   const [skipping, setSkipping] = useState(false);
   const [finishing, setFinishing] = useState(false);
+  const [viewingAnswer, setViewingAnswer] = useState(false);
   const [ratingBusy, setRatingBusy] = useState(false);
 
-  const anyActionBusy = submitting || skipping || finishing;
+  const anyActionBusy = submitting || skipping || finishing || viewingAnswer;
 
   const fetchSessions = useCallback(async () => {
     setSessionsLoading(true);
@@ -923,6 +978,14 @@ export default function InterviewCoach() {
   const currentAnswer = currentQuestion ? answerMap.get(currentQuestion.id) || null : null;
   const isCompleted = activeSession?.status === 'completed';
 
+  const viewedQuestionIds = useMemo(() => {
+    const ids = new Set(activeSession?.viewed_question_ids || []);
+    for (const a of activeSession?.answers || []) {
+      if (a.answer_viewed) ids.add(a.question_id);
+    }
+    return ids;
+  }, [activeSession?.viewed_question_ids, activeSession?.answers]);
+
   // Restore draft from localStorage on session load, refresh, or question switch
   useEffect(() => {
     if (!activeSession?.id || !currentQuestion?.id) {
@@ -945,11 +1008,52 @@ export default function InterviewCoach() {
   }, [userId, activeSession?.id, activeSession?.status, currentQuestion?.id, currentAnswer?.answer_text]);
 
   const liveStats = useMemo(() => {
-    const byCat = computeLiveCategoryCounts(questions, activeSession?.answers || []);
+    const byCat = computeLiveCategoryCounts(questions, activeSession?.answers || [], viewedQuestionIds);
     const answeredCount = byCat.reduce((sum, c) => sum + c.answered, 0);
     const skippedCount = byCat.reduce((sum, c) => sum + c.skipped, 0);
-    return { byCat, answeredCount, skippedCount };
-  }, [questions, activeSession?.answers]);
+    const viewedCount = byCat.reduce((sum, c) => sum + c.viewed, 0);
+    return { byCat, answeredCount, skippedCount, viewedCount };
+  }, [questions, activeSession?.answers, viewedQuestionIds]);
+
+  const handleToggleShowAnswer = async () => {
+    if (!activeSession || !currentQuestion || anyActionBusy) return;
+    if (showIdealAnswer) {
+      setShowIdealAnswer(false);
+      return;
+    }
+
+    const alreadyEvaluated = Boolean(
+      currentAnswer && !currentAnswer.skipped && typeof currentAnswer.score === 'number'
+    );
+
+    if (!isCompleted && !alreadyEvaluated && !viewedQuestionIds.has(currentQuestion.id)) {
+      setViewingAnswer(true);
+      setActionError('');
+      try {
+        const res = await api.post(
+          buildUrl(ENDPOINTS.interview.viewAnswer, { sessionId: activeSession.id }),
+          { question_id: currentQuestion.id }
+        );
+        if (res.data?.answer_viewed) {
+          setActiveSession((prev) => {
+            if (!prev) return prev;
+            const existing = new Set(prev.viewed_question_ids || []);
+            existing.add(currentQuestion.id);
+            return { ...prev, viewed_question_ids: [...existing] };
+          });
+          fetchSessions();
+        }
+      } catch (err) {
+        setActionError(formatInterviewError(err, 'general'));
+        setViewingAnswer(false);
+        return;
+      } finally {
+        setViewingAnswer(false);
+      }
+    }
+
+    setShowIdealAnswer(true);
+  };
 
   const handleToggleFocus = (id) => {
     setFocus((prev) => {
@@ -1105,8 +1209,8 @@ export default function InterviewCoach() {
   const handleFinishSession = async () => {
     if (!activeSession || isCompleted || anyActionBusy) return;
 
-    if (liveStats.answeredCount === 0 && liveStats.skippedCount === 0) {
-      setActionError('Answer or skip at least one question before finishing the session.');
+    if (liveStats.answeredCount === 0 && liveStats.skippedCount === 0 && liveStats.viewedCount === 0) {
+      setActionError('Answer, skip, or view at least one question before finishing the session.');
       return;
     }
 
@@ -1289,6 +1393,7 @@ export default function InterviewCoach() {
               summary={activeSession.summary}
               questions={questions}
               answers={activeSession.answers || []}
+              viewedQuestionIds={viewedQuestionIds}
             />
           </>
         )}
@@ -1329,11 +1434,16 @@ export default function InterviewCoach() {
             const isActive = idx === currentIdx;
             const isAnswered = Boolean(ans && !ans.skipped && typeof ans.score === 'number');
             const isSkipped = Boolean(ans?.skipped);
+            const isViewed = viewedQuestionIds.has(q.id) || Boolean(ans?.answer_viewed);
 
             let bg = 'var(--surface)';
             let border = 'var(--border-strong)';
             let color = 'var(--text-secondary)';
-            if (isAnswered) {
+            if (isViewed && !isAnswered) {
+              bg = 'var(--purple-bg)';
+              border = 'var(--purple-border)';
+              color = 'var(--purple)';
+            } else if (isAnswered) {
               bg = 'var(--green-bg)';
               border = 'var(--green-border)';
               color = 'var(--green)';
@@ -1370,7 +1480,8 @@ export default function InterviewCoach() {
               >
                 <span>Q{idx + 1}</span>
                 {isAnswered && <span>· {ans.score}/10</span>}
-                {isSkipped && <span>· Skipped</span>}
+                {isViewed && <span>· Answer Viewed</span>}
+                {isSkipped && !isViewed && <span>· Skipped</span>}
               </button>
             );
           })}
@@ -1391,6 +1502,9 @@ export default function InterviewCoach() {
                   {CATEGORY_LABELS[currentQuestion.category] || currentQuestion.category}
                 </Badge>
                 {currentAnswer?.skipped && <Badge color="yellow">Skipped</Badge>}
+                {(viewedQuestionIds.has(currentQuestion.id) || currentAnswer?.answer_viewed) && (
+                  <Badge color="purple">Answer Viewed</Badge>
+                )}
                 {currentRating === 'accepted' && <Badge color="green">Marked Useful</Badge>}
                 {currentRating === 'rejected' && <Badge color="gray">Marked Not Useful</Badge>}
               </div>
@@ -1443,61 +1557,55 @@ export default function InterviewCoach() {
               </div>
             )}
 
-            {(currentQuestion.what_good_looks_like || currentQuestion.ideal_answer || currentAnswer?.feedback?.improved_answer || activeSession.summary?.ideal_answers?.[currentQuestion.id]) && (
-              <div style={{ marginBottom: 18 }}>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                  {currentQuestion.what_good_looks_like && (
-                    <Btn
-                      size="xs"
-                      variant="ghost"
-                      disabled={anyActionBusy}
-                      onClick={() => setShowGoodHint((v) => !v)}
-                    >
-                      {showGoodHint ? <EyeOff size={13} /> : <Eye size={13} />}
-                      {showGoodHint ? 'Hide Evaluation Criteria' : 'Show What a Good Answer Covers'}
-                    </Btn>
-                  )}
+            <div style={{ marginBottom: 18 }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                {currentQuestion.what_good_looks_like && (
                   <Btn
                     size="xs"
-                    variant={showIdealAnswer ? 'primary' : 'secondary'}
+                    variant="ghost"
                     disabled={anyActionBusy}
-                    onClick={() => setShowIdealAnswer((v) => !v)}
+                    onClick={() => setShowGoodHint((v) => !v)}
                   >
-                    {showIdealAnswer ? <EyeOff size={13} /> : <Eye size={13} />}
-                    {showIdealAnswer ? 'Hide Answer' : 'Show Answer'}
+                    {showGoodHint ? <EyeOff size={13} /> : <Eye size={13} />}
+                    {showGoodHint ? 'Hide Evaluation Criteria' : 'Show What a Good Answer Covers'}
                   </Btn>
-                </div>
-                {showGoodHint && currentQuestion.what_good_looks_like && (
-                  <div style={{
-                    marginTop: 8,
-                    padding: '10px 14px',
-                    background: 'var(--info-bg)',
-                    border: '1px solid var(--info-border)',
-                    borderRadius: 'var(--r-sm)',
-                    fontSize: 13,
-                    color: 'var(--text-primary)',
-                    lineHeight: 1.55,
-                  }}>
-                    {currentQuestion.what_good_looks_like}
-                  </div>
                 )}
-                {showIdealAnswer && (
-                  <div style={{ marginTop: 10 }}>
-                    <AnswerComparisonGrid
-                      userAnswerText={isCompleted ? (currentAnswer?.answer_text || '') : draftText}
-                      isSkipped={Boolean(currentAnswer?.skipped && !(isCompleted ? false : draftText.trim()))}
-                      perfectAnswerText={
-                        currentAnswer?.feedback?.improved_answer ||
-                        activeSession.summary?.ideal_answers?.[currentQuestion.id] ||
-                        currentQuestion.ideal_answer ||
-                        currentQuestion.what_good_looks_like
-                      }
-                      emptyLabel={isCompleted ? 'Not attempted.' : 'Not written yet.'}
-                    />
-                  </div>
-                )}
+                <Btn
+                  size="xs"
+                  variant={showIdealAnswer ? 'primary' : 'secondary'}
+                  loading={viewingAnswer}
+                  disabled={anyActionBusy}
+                  onClick={handleToggleShowAnswer}
+                >
+                  {showIdealAnswer ? <EyeOff size={13} /> : <Eye size={13} />}
+                  {showIdealAnswer ? 'Hide Answer' : 'Show Answer'}
+                </Btn>
               </div>
-            )}
+              {showGoodHint && currentQuestion.what_good_looks_like && (
+                <div style={{
+                  marginTop: 8,
+                  padding: '10px 14px',
+                  background: 'var(--info-bg)',
+                  border: '1px solid var(--info-border)',
+                  borderRadius: 'var(--r-sm)',
+                  fontSize: 13,
+                  color: 'var(--text-primary)',
+                  lineHeight: 1.55,
+                }}>
+                  {currentQuestion.what_good_looks_like}
+                </div>
+              )}
+              {showIdealAnswer && (
+                <div style={{ marginTop: 10 }}>
+                  <AnswerComparisonGrid
+                    userAnswerText={isCompleted ? (currentAnswer?.answer_text || '') : draftText}
+                    isSkipped={Boolean(currentAnswer?.skipped && !(isCompleted ? false : draftText.trim()))}
+                    idealAnswerText={currentQuestion.ideal_answer}
+                    emptyLabel={isCompleted ? 'Not attempted.' : 'Not written yet.'}
+                  />
+                </div>
+              )}
+            </div>
 
             {actionError && (
               <Alert type="error" onClose={() => setActionError('')} style={{ marginBottom: 16 }}>
@@ -1628,7 +1736,7 @@ export default function InterviewCoach() {
             {/* Evaluated AI Feedback */}
             <QuestionFeedbackPanel
               answer={currentAnswer}
-              fallbackIdealAnswer={currentQuestion.ideal_answer || currentQuestion.what_good_looks_like}
+              idealAnswerText={currentQuestion.ideal_answer}
             />
           </Card>
         )}
