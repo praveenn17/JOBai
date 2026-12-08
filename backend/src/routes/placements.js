@@ -10,15 +10,143 @@
  */
 
 const express = require('express');
+const path = require('path');
+const multer = require('multer');
+const pdfParse = require('pdf-parse');
+const mammoth = require('mammoth');
 const { v4: uuidv4 } = require('uuid');
 const router = express.Router();
 
 const authMiddleware = require('../middleware/auth');
 const { getDb } = require('../database/db');
 const logger = require('../utils/logger');
+const { generateText, generateWithFiles } = require('../services/geminiService');
 const { logFeatureEvent } = require('../services/eventLogger');
 
 router.use(authMiddleware);
+
+const MAX_NOTICE_FILES = 5;
+const MAX_NOTICE_FILE_BYTES = 10 * 1024 * 1024; // 10 MB per file
+
+const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+const IMAGE_MIMES = new Set(['image/png', 'image/jpeg', 'image/webp']);
+const ALLOWED_NOTICE_EXTS = new Set(['.txt', '.docx', '.pdf', '.png', '.jpg', '.jpeg', '.webp']);
+
+const noticeUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    files: MAX_NOTICE_FILES,
+    fileSize: MAX_NOTICE_FILE_BYTES,
+  },
+  fileFilter: (req, file, cb) => {
+    const ext = path.extname(file.originalname || '').toLowerCase();
+    const mime = (file.mimetype || '').toLowerCase();
+
+    if (ext === '.doc' || mime === 'application/msword') {
+      return cb(new Error('Legacy .doc files are not supported. Please convert to .docx, PDF, TXT, or image.'));
+    }
+
+    if (
+      ALLOWED_NOTICE_EXTS.has(ext) ||
+      mime === 'text/plain' ||
+      mime === DOCX_MIME ||
+      mime === 'application/pdf' ||
+      IMAGE_MIMES.has(mime)
+    ) {
+      return cb(null, true);
+    }
+
+    return cb(new Error('Unsupported file type. Allowed: PNG, JPG, WEBP, PDF, DOCX, TXT (max 5 files, 10 MB each).'));
+  },
+});
+
+function handleNoticeUpload(req, res, next) {
+  // Support pure JSON POST as well as multipart/form-data
+  const contentType = (req.headers['content-type'] || '').toLowerCase();
+  if (!contentType.includes('multipart/form-data')) {
+    return next();
+  }
+
+  noticeUpload.array('files', MAX_NOTICE_FILES)(req, res, (err) => {
+    if (!err) return next();
+    if (err instanceof multer.MulterError) {
+      if (err.code === 'LIMIT_FILE_SIZE') {
+        return res.status(400).json({ error: 'Each file must be 10 MB or smaller.' });
+      }
+      if (err.code === 'LIMIT_FILE_COUNT' || err.code === 'LIMIT_UNEXPECTED_FILE') {
+        return res.status(400).json({ error: `You can upload at most ${MAX_NOTICE_FILES} files at once.` });
+      }
+      return res.status(400).json({ error: err.message || 'Invalid file upload.' });
+    }
+    return res.status(400).json({ error: err.message || 'Unsupported notice upload.' });
+  });
+}
+
+function detectNoticeBinaryType(buffer, originalName = '', mimeType = '') {
+  if (!buffer || buffer.length === 0) return null;
+
+  // Legacy Word 97-2003 OLE2 binary
+  if (
+    buffer.length >= 8 &&
+    buffer[0] === 0xd0 && buffer[1] === 0xcf &&
+    buffer[2] === 0x11 && buffer[3] === 0xe0 &&
+    buffer[4] === 0xa1 && buffer[5] === 0xb1 &&
+    buffer[6] === 0x1a && buffer[7] === 0xe1
+  ) {
+    return 'doc_legacy';
+  }
+
+  // PNG: 89 50 4E 47 0D 0A 1A 0A
+  if (
+    buffer.length >= 8 &&
+    buffer[0] === 0x89 && buffer[1] === 0x50 &&
+    buffer[2] === 0x4e && buffer[3] === 0x47 &&
+    buffer[4] === 0x0d && buffer[5] === 0x0a &&
+    buffer[6] === 0x1a && buffer[7] === 0x0a
+  ) {
+    return 'image/png';
+  }
+
+  // JPEG: FF D8 FF
+  if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
+    return 'image/jpeg';
+  }
+
+  // WEBP: RIFF....WEBP
+  if (
+    buffer.length >= 12 &&
+    buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
+    buffer.subarray(8, 12).toString('ascii') === 'WEBP'
+  ) {
+    return 'image/webp';
+  }
+
+  // PDF: %PDF-
+  if (buffer.length >= 5 && buffer.subarray(0, 5).toString('ascii') === '%PDF-') {
+    return 'pdf';
+  }
+
+  // DOCX ZIP: PK\x03\x04 / PK\x05\x06 / PK\x07\x08
+  if (
+    buffer.length >= 4 &&
+    buffer[0] === 0x50 && buffer[1] === 0x4b &&
+    ((buffer[2] === 0x03 && buffer[3] === 0x04) ||
+      (buffer[2] === 0x05 && buffer[3] === 0x06) ||
+      (buffer[2] === 0x07 && buffer[3] === 0x08))
+  ) {
+    return 'docx';
+  }
+
+  // TXT fallback: reject binary null bytes
+  const ext = path.extname(originalName).toLowerCase();
+  const mime = String(mimeType || '').toLowerCase();
+  if (ext === '.txt' || mime === 'text/plain') {
+    if (buffer.includes(0)) return 'binary_invalid';
+    return 'txt';
+  }
+
+  return null;
+}
 
 const ALLOWED_STATUSES = new Set([
   'interested',
@@ -778,7 +906,236 @@ router.post('/:id/eligibility', (req, res) => {
   }
 });
 
+// ─── POST /api/placements/parse ──────────────────────────────────────────────
+const PARSE_FIELDS = [
+  'company', 'role', 'drive_date', 'registration_deadline', 'ctc_lpa',
+  'location', 'mode', 'eligibility_text', 'min_cgpa', 'max_backlogs',
+  'allowed_branches', 'batch_year', 'rounds_json', 'link', 'notes',
+];
+
+function normalizeConfidenceMap(rawConf, normalizedDrive) {
+  const conf = {};
+  for (const field of PARSE_FIELDS) {
+    const val = rawConf && typeof rawConf === 'object' ? rawConf[field] : null;
+    if (val === 'high' || val === 'low') {
+      conf[field] = val;
+    } else {
+      const hasVal = Array.isArray(normalizedDrive[field])
+        ? normalizedDrive[field].length > 0
+        : normalizedDrive[field] !== null && normalizedDrive[field] !== undefined && normalizedDrive[field] !== '';
+      conf[field] = hasVal ? 'high' : 'low';
+    }
+  }
+  return conf;
+}
+
+function normalizeParsedDrive(rawDrive) {
+  if (!rawDrive || typeof rawDrive !== 'object' || Array.isArray(rawDrive)) return null;
+
+  const company = cleanOptionalText(rawDrive.company);
+  const role = cleanOptionalText(rawDrive.role);
+  if (!company && !role) return null;
+
+  const rawMode = cleanOptionalText(rawDrive.mode);
+  const normalizedMode = rawMode && ALLOWED_MODES.has(rawMode.toLowerCase()) ? rawMode.toLowerCase() : null;
+
+  const drive = {
+    company: company || '',
+    role: role || '',
+    drive_date: cleanOptionalText(rawDrive.drive_date),
+    registration_deadline: cleanOptionalText(rawDrive.registration_deadline),
+    ctc_lpa: cleanOptionalNumber(rawDrive.ctc_lpa),
+    location: cleanOptionalText(rawDrive.location),
+    mode: normalizedMode,
+    eligibility_text: cleanOptionalText(rawDrive.eligibility_text),
+    min_cgpa: cleanOptionalNumber(rawDrive.min_cgpa),
+    max_backlogs: cleanOptionalInt(rawDrive.max_backlogs),
+    allowed_branches: normalizeBranches(rawDrive.allowed_branches),
+    batch_year: cleanOptionalText(rawDrive.batch_year),
+    rounds_json: normalizeRounds(rawDrive.rounds_json),
+    link: cleanOptionalText(rawDrive.link),
+    notes: cleanOptionalText(rawDrive.notes),
+  };
+
+  drive.confidence = normalizeConfidenceMap(rawDrive.confidence, drive);
+  return drive;
+}
+
+router.post('/parse', handleNoticeUpload, async (req, res) => {
+  try {
+    const pastedText = cleanOptionalText(req.body?.text);
+    const uploadedFiles = Array.isArray(req.files) ? req.files : [];
+
+    if (!pastedText && uploadedFiles.length === 0) {
+      return res.status(400).json({ error: 'Please paste notice text or attach up to 5 files.' });
+    }
+
+    const warnings = [];
+    const textChunks = [];
+    const inlineFiles = [];
+
+    if (pastedText) {
+      textChunks.push(`--- PASTED NOTICE TEXT ---\n${pastedText.slice(0, 20000)}`);
+    }
+
+    for (const file of uploadedFiles) {
+      if (!file.buffer || file.buffer.length === 0) {
+        return res.status(400).json({ error: `Uploaded file "${file.originalname}" is empty.` });
+      }
+
+      const detected = detectNoticeBinaryType(file.buffer, file.originalname, file.mimetype);
+      if (detected === 'doc_legacy') {
+        return res.status(400).json({
+          error: `Legacy .doc file "${file.originalname}" is not supported. Convert to .docx, PDF, TXT, or image.`,
+        });
+      }
+      if (!detected || detected === 'binary_invalid') {
+        return res.status(400).json({
+          error: `Unsupported or unreadable file "${file.originalname}". Check that it is a genuine PNG, JPG, WEBP, PDF, DOCX, or UTF-8 TXT file.`,
+        });
+      }
+
+      if (detected === 'txt') {
+        const txt = file.buffer.toString('utf8').trim();
+        if (!txt) {
+          return res.status(422).json({ error: `Text file "${file.originalname}" contains no readable text.` });
+        }
+        textChunks.push(`--- FILE (${file.originalname}) ---\n${txt.slice(0, 20000)}`);
+      } else if (detected === 'docx') {
+        try {
+          const docxOut = await mammoth.extractRawText({ buffer: file.buffer });
+          const txt = String(docxOut?.value || '').trim();
+          if (!txt) {
+            return res.status(422).json({ error: `Word document "${file.originalname}" contains no extractable text.` });
+          }
+          textChunks.push(`--- FILE (${file.originalname}) ---\n${txt.slice(0, 20000)}`);
+        } catch (docxErr) {
+          logger.warn('Placement DOCX parse failed', { file: file.originalname, error: docxErr.message });
+          return res.status(422).json({ error: `Could not read "${file.originalname}". It may be corrupted or encrypted.` });
+        }
+      } else if (detected === 'pdf') {
+        let pdfText = '';
+        try {
+          const parsedPdf = await pdfParse(file.buffer);
+          pdfText = String(parsedPdf?.text || '').trim();
+        } catch (pdfErr) {
+          logger.warn('Placement PDF text extraction failed, forwarding raw PDF to Gemini', {
+            file: file.originalname,
+            error: pdfErr.message,
+          });
+        }
+
+        if (pdfText.length >= 50) {
+          textChunks.push(`--- PDF (${file.originalname}) ---\n${pdfText.slice(0, 20000)}`);
+        } else {
+          // Scanned or image-only PDF (< 50 extracted chars) — pass inline PDF directly to Gemini
+          inlineFiles.push({
+            mimeType: 'application/pdf',
+            buffer: file.buffer,
+            filename: file.originalname,
+          });
+        }
+      } else if (IMAGE_MIMES.has(detected)) {
+        inlineFiles.push({
+          mimeType: detected,
+          buffer: file.buffer,
+          filename: file.originalname,
+        });
+      }
+    }
+
+    const prompt = `Extract structured campus placement drive details from the notice text and/or attached images/PDFs. A single notice may announce multiple companies or roles — return every drive found.
+
+${textChunks.length > 0 ? textChunks.join('\n\n') : '(Notice content is in the attached file(s) only.)'}
+
+STRICT RULES:
+1. Missing or omitted values MUST be null (or [] for allowed_branches / rounds_json) — NEVER guess or hallucinate.
+2. INDIAN DATE FORMAT: Interpret numeric dates like 12/01/2027 as DD/MM/YYYY (12 January 2027 -> "2027-01-12"). Convert dates into "YYYY-MM-DD" (or "YYYY-MM-DDTHH:mm" if a specific time is clearly stated) using Asia/Kolkata timezone.
+3. UNCLEAR DATES: If a date or year is missing, partial, or ambiguous (e.g. "Friday" or "12 Jan" with no year), set that date field to null AND mark its confidence "low", plus add a note in "warnings". NEVER guess the year.
+4. "mode" must be one of: "on_campus", "pool_campus", "off_campus", "virtual", "hybrid", "onsite", or null.
+5. "ctc_lpa" must be a plain number in LPA (e.g. "12 LPA" -> 12, "8,50,000 per annum" -> 8.5) or null.
+6. "min_cgpa" must be a number or null; "max_backlogs" must be an integer or null.
+7. Include a per-field "confidence" object mapping each field ("company", "role", "drive_date", "registration_deadline", "ctc_lpa", "location", "mode", "eligibility_text", "min_cgpa", "max_backlogs", "allowed_branches", "batch_year", "rounds_json", "link", "notes") to "high" or "low". Mark "low" whenever text is blurry, ambiguous, or missing.
+8. Return ONLY valid JSON matching this schema:
+{
+  "drives": [
+    {
+      "company": "string",
+      "role": "string",
+      "drive_date": "YYYY-MM-DD or null",
+      "registration_deadline": "YYYY-MM-DD or YYYY-MM-DDTHH:mm or null",
+      "ctc_lpa": 0,
+      "location": "string or null",
+      "mode": "on_campus|pool_campus|off_campus|virtual|hybrid|onsite|null",
+      "eligibility_text": "string or null",
+      "min_cgpa": 0,
+      "max_backlogs": 0,
+      "allowed_branches": ["CSE", "IT"],
+      "batch_year": "string or null",
+      "rounds_json": [{ "name": "Online Test", "date": "YYYY-MM-DD or null", "status": "pending" }],
+      "link": "string or null",
+      "notes": "string or null",
+      "confidence": {
+        "company": "high",
+        "role": "high",
+        "drive_date": "low"
+      }
+    }
+  ],
+  "warnings": ["any ambiguity or partial date note"]
+}`;
+
+    let rawAi = '';
+    if (inlineFiles.length > 0) {
+      rawAi = await generateWithFiles(prompt, inlineFiles);
+    } else {
+      rawAi = await generateText(prompt);
+    }
+
+    if (!rawAi || typeof rawAi !== 'string' || !rawAi.trim()) {
+      return res.status(502).json({
+        error: 'AI returned an empty response while parsing the placement notice. Please try again.',
+      });
+    }
+
+    let parsedJson = null;
+    try {
+      const match = rawAi.match(/\{[\s\S]*\}/);
+      if (match) parsedJson = JSON.parse(match[0]);
+    } catch (jsonErr) {
+      logger.warn('Placement parse invalid AI JSON', { userId: req.user.id, error: jsonErr.message });
+      return res.status(502).json({
+        error: 'AI returned invalid JSON while parsing the notice. Please try again or enter the drive manually.',
+      });
+    }
+
+    if (!parsedJson || !Array.isArray(parsedJson.drives)) {
+      return res.status(502).json({
+        error: 'AI response did not contain a valid drives list. Please try again or enter manually.',
+      });
+    }
+
+    const drives = parsedJson.drives.map(normalizeParsedDrive).filter(Boolean);
+    const aiWarnings = Array.isArray(parsedJson.warnings)
+      ? parsedJson.warnings.map(w => String(w || '').trim()).filter(Boolean)
+      : [];
+
+    if (drives.length === 0) {
+      warnings.push('No clear company/role drive was extracted from the provided notice.');
+    }
+
+    return res.json({
+      drives,
+      warnings: [...warnings, ...aiWarnings],
+    });
+  } catch (err) {
+    logger.error('POST /api/placements/parse error', { userId: req.user?.id, error: err.message });
+    return res.status(500).json({ error: err.message || 'Failed to parse placement notice.' });
+  }
+});
+
 module.exports = router;
 module.exports.parseKolkataDate = parseKolkataDate;
 module.exports.isWithinNextDaysIST = isWithinNextDaysIST;
 module.exports.checkDriveEligibility = checkDriveEligibility;
+module.exports.detectNoticeBinaryType = detectNoticeBinaryType;

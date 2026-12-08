@@ -12,6 +12,7 @@ const compression = require('compression');
 const { setupDatabase, healthCheck, backupDatabase, checkpointWal, runMaintenance, closeDatabase, getDb } = require('./database/db');
 const logger = require('./utils/logger');
 const { v4: uuidv4 } = require('uuid');
+const { runPlacementReminders } = require('./services/placementReminderService');
 
 // Services for queue processor
 const {
@@ -151,6 +152,7 @@ app.use('/api/applications/start', aiLimiter);
 app.use('/api/email/generate', aiLimiter);
 app.use('/api/linkedin/analyze', aiLimiter);
 app.use('/api/linkedin/parse-file', aiLimiter);
+app.use('/api/placements/parse', aiLimiter);
 
 // ─── Routes ───────────────────────────────────────────────────────────────────
 
@@ -480,6 +482,21 @@ app.use((req, res) => {
 // ─── Start ────────────────────────────────────────────────────────────────────
 
 setupDatabase();
+
+// Run placement deadline/drive reminder check once on startup + daily at 9 AM IST
+try {
+  runPlacementReminders();
+} catch (err) {
+  logger.error('Initial placement reminder check failed', { error: err.message });
+}
+
+cron.schedule('0 9 * * *', () => {
+  try {
+    runPlacementReminders();
+  } catch (err) {
+    logger.error('Daily placement reminder cron failed', { error: err.message });
+  }
+}, { timezone: 'Asia/Kolkata' });
 
 // Startup validation — fail fast with clear messages
 const missing = [];

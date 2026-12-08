@@ -63,5 +63,60 @@ async function generateText(prompt, modelName = MODEL_NAME) {
   }
 }
 
-module.exports = { getModel, generateText, generateContent: generateText };
+/**
+ * Generate text from a prompt string plus inline files (images / scanned PDFs).
+ * Leaves generateText() completely untouched.
+ *
+ * @param {string} prompt
+ * @param {Array<{ mimeType: string, buffer?: Buffer, dataBase64?: string }>} files
+ * @param {string} modelName
+ * @returns {Promise<string>}
+ */
+async function generateWithFiles(prompt, files = [], modelName = MODEL_NAME) {
+  logger.info('Gemini generateWithFiles called', {
+    model: modelName,
+    promptLength: prompt.length,
+    fileCount: files.length,
+    mimeTypes: files.map(f => f.mimeType),
+  });
+
+  const parts = [{ text: prompt }];
+  for (const f of files) {
+    if (!f || !f.mimeType) continue;
+    const data = Buffer.isBuffer(f.buffer) ? f.buffer.toString('base64') : f.dataBase64;
+    if (!data) continue;
+    parts.push({
+      inlineData: {
+        mimeType: f.mimeType,
+        data,
+      },
+    });
+  }
+
+  const MAX_RETRIES = 3;
+  for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+    try {
+      const model = getModel(modelName);
+      const result = await model.generateContent(parts);
+      return result.response.text();
+    } catch (err) {
+      const is503 = err.message && (
+        err.message.includes('503') ||
+        err.message.includes('Service Unavailable') ||
+        err.message.includes('high demand')
+      );
+
+      if (is503 && attempt < MAX_RETRIES) {
+        const waitMs = attempt * 2000;
+        logger.warn(`Gemini 503 on generateWithFiles attempt ${attempt}/${MAX_RETRIES} — retrying in ${waitMs}ms`);
+        await sleep(waitMs);
+        continue;
+      }
+
+      throw err;
+    }
+  }
+}
+
+module.exports = { getModel, generateText, generateWithFiles, generateContent: generateText };
 
