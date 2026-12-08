@@ -7,6 +7,10 @@
  */
 
 const express = require('express');
+const path = require('path');
+const multer = require('multer');
+const pdfParse = require('pdf-parse');
+const mammoth = require('mammoth');
 const { v4: uuidv4 } = require('uuid');
 const router = express.Router();
 
@@ -18,6 +22,77 @@ const { buildUserContext } = require('../utils/buildUserContext');
 const { logFeatureEvent, getLatestSuggestionDecisions } = require('../services/eventLogger');
 
 router.use(authMiddleware);
+
+const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB
+const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
+// In-memory upload only — uploaded PDFs/DOCX files are never persisted to disk
+const profileFileUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_UPLOAD_BYTES },
+  fileFilter: (req, file, cb) => {
+    const ext = path.extname(file.originalname || '').toLowerCase();
+    const mime = (file.mimetype || '').toLowerCase();
+
+    if (ext === '.doc' || mime === 'application/msword') {
+      return cb(new Error('Legacy .doc files are not supported. Please save as .docx or PDF and upload again.'));
+    }
+
+    const isPdf = ext === '.pdf' || mime === 'application/pdf' || mime === 'application/x-pdf';
+    const isDocx = ext === '.docx' || mime === DOCX_MIME;
+
+    if (isPdf || isDocx) {
+      return cb(null, true);
+    }
+
+    return cb(new Error('Only .pdf and .docx files are allowed (max 5 MB).'));
+  },
+});
+
+function handleFileUploadMiddleware(req, res, next) {
+  profileFileUpload.single('file')(req, res, (err) => {
+    if (!err) return next();
+    if (err instanceof multer.MulterError) {
+      if (err.code === 'LIMIT_FILE_SIZE') {
+        return res.status(400).json({ error: 'File is too large. Maximum allowed size is 5 MB.' });
+      }
+      return res.status(400).json({ error: err.message || 'Invalid file upload.' });
+    }
+    return res.status(400).json({ error: err.message || 'Only .pdf and .docx files are allowed.' });
+  });
+}
+
+function detectFileSignature(buffer) {
+  if (!buffer || buffer.length < 4) return null;
+
+  // PDF magic bytes: %PDF-
+  if (buffer.length >= 5 && buffer.subarray(0, 5).toString('ascii') === '%PDF-') {
+    return 'pdf';
+  }
+
+  // Legacy Word 97-2003 OLE2 binary header: D0 CF 11 E0 A1 B1 1A E1
+  if (
+    buffer.length >= 8 &&
+    buffer[0] === 0xd0 && buffer[1] === 0xcf &&
+    buffer[2] === 0x11 && buffer[3] === 0xe0 &&
+    buffer[4] === 0xa1 && buffer[5] === 0xb1 &&
+    buffer[6] === 0x1a && buffer[7] === 0xe1
+  ) {
+    return 'doc_legacy';
+  }
+
+  // DOCX / OpenXML ZIP signature: PK\x03\x04 (or PK\x05\x06 / PK\x07\x08)
+  if (
+    buffer[0] === 0x50 && buffer[1] === 0x4b &&
+    ((buffer[2] === 0x03 && buffer[3] === 0x04) ||
+      (buffer[2] === 0x05 && buffer[3] === 0x06) ||
+      (buffer[2] === 0x07 && buffer[3] === 0x08))
+  ) {
+    return 'docx';
+  }
+
+  return null;
+}
 
 const MAX_HEADLINE_CHARS = 220;
 const MAX_ABOUT_CHARS = 1500;
@@ -233,6 +308,131 @@ function collectSuggestionIds(result) {
   }
   return ids;
 }
+
+// ─── POST /api/linkedin/parse-file ───────────────────────────────────────────
+router.post('/parse-file', handleFileUploadMiddleware, async (req, res) => {
+  try {
+    if (!req.file || !req.file.buffer || req.file.buffer.length === 0) {
+      return res.status(400).json({ error: 'Please select a non-empty .pdf or .docx file (max 5 MB).' });
+    }
+
+    const ext = path.extname(req.file.originalname || '').toLowerCase();
+    const detectedType = detectFileSignature(req.file.buffer);
+
+    if (detectedType === 'doc_legacy') {
+      return res.status(400).json({
+        error: 'Legacy .doc files are not supported. Please save as .docx or PDF and upload again.',
+      });
+    }
+
+    if (!detectedType) {
+      return res.status(400).json({
+        error: 'Invalid file signature. Please upload a valid .pdf or .docx file.',
+      });
+    }
+
+    if (ext === '.pdf' && detectedType !== 'pdf') {
+      return res.status(400).json({ error: 'File has a .pdf extension but is not a valid PDF document.' });
+    }
+    if (ext === '.docx' && detectedType !== 'docx') {
+      return res.status(400).json({ error: 'File has a .docx extension but is not a valid Word (.docx) document.' });
+    }
+
+    let extractedText = '';
+    try {
+      if (detectedType === 'pdf') {
+        const parsedPdf = await pdfParse(req.file.buffer);
+        extractedText = String(parsedPdf?.text || '').trim();
+      } else {
+        const parsedDocx = await mammoth.extractRawText({ buffer: req.file.buffer });
+        extractedText = String(parsedDocx?.value || '').trim();
+      }
+    } catch (parseErr) {
+      logger.warn('LinkedIn uploaded file parse failed', {
+        userId: req.user.id,
+        detectedType,
+        error: parseErr.message,
+      });
+      return res.status(422).json({
+        error: `Could not read text from this ${detectedType.toUpperCase()} file. Please try exporting again or enter manually.`,
+      });
+    }
+
+    if (extractedText.length < 20) {
+      return res.status(422).json({
+        error: 'This file appears empty or image-only. Please upload a text-based PDF/DOCX or enter sections manually.',
+      });
+    }
+
+    const prompt = `Extract profile sections from the raw document text below into JSON. The document may be a LinkedIn profile export OR a resume.
+
+RAW DOCUMENT TEXT:
+${extractedText.slice(0, 14000)}
+
+STRICT EXTRACTION RULES:
+1. Copy the user's exact wording from the document. Do NOT rewrite, polish, expand, or summarize.
+2. Any field not present in the document MUST be returned as an empty string "" — NEVER guess, infer, or invent missing information.
+3. IMPORTANT FOR RESUMES: If the document is a resume and does NOT have an explicit LinkedIn Headline or LinkedIn About section, leave "headline" and "about" as empty strings "". Do NOT convert a resume "Career Objective" or "Objective" into "about", and do NOT invent a "headline" from job titles.
+4. For "experience", preserve each role separated by a blank line (e.g. Role | Company | Dates\\nBullets...).
+5. For "skills", join listed skills with ", ".
+6. Return ONLY valid JSON matching this exact schema:
+{
+  "headline": "",
+  "about": "",
+  "experience": "",
+  "skills": "",
+  "featured": ""
+}`;
+
+    const raw = await generateText(prompt);
+    if (!raw || typeof raw !== 'string' || !raw.trim()) {
+      logger.warn('LinkedIn file AI extraction returned empty output', { userId: req.user.id });
+      return res.status(502).json({
+        error: 'AI returned an empty response while reading your file. Please try again or enter sections manually.',
+      });
+    }
+
+    let parsed = null;
+    try {
+      const match = raw.match(/\{[\s\S]*\}/);
+      if (match) parsed = JSON.parse(match[0]);
+    } catch (jsonErr) {
+      logger.warn('LinkedIn file AI JSON parse failed', { userId: req.user.id, error: jsonErr.message });
+      return res.status(502).json({
+        error: 'AI returned invalid JSON while extracting sections. Please try again or paste manually.',
+      });
+    }
+
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return res.status(502).json({
+        error: 'AI could not structure your document sections cleanly. Please try again or paste manually.',
+      });
+    }
+
+    const extracted = {
+      headline: asCleanString(parsed.headline),
+      about: asCleanString(parsed.about),
+      experience: asCleanString(parsed.experience),
+      skills: asCleanString(parsed.skills),
+      featured: asCleanString(parsed.featured),
+    };
+
+    const hasAnySection = Object.values(extracted).some(Boolean);
+    if (!hasAnySection) {
+      return res.status(422).json({
+        error: 'No usable LinkedIn or resume sections were found in this file. Please try another file or enter manually.',
+      });
+    }
+
+    return res.json({
+      extracted,
+      notice: 'LinkedIn PDFs often list only "Top Skills", and resumes may leave Headline or About blank. Please check and complete your Skills and remaining fields before optimizing.',
+    });
+  } catch (err) {
+    logger.error('POST /api/linkedin/parse-file error', { userId: req.user?.id, error: err.message });
+    return res.status(500).json({ error: err.message || 'Failed to parse uploaded file.' });
+  }
+});
 
 // ─── POST /api/linkedin/analyze ──────────────────────────────────────────────
 router.post('/analyze', async (req, res) => {

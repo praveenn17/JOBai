@@ -159,6 +159,19 @@ export const ENDPOINTS = {
     applyChanges:  '/resume-analyzer/apply-changes',
     download:      '/resume-analyzer/download/:filename',
   },
+
+  // ── LinkedIn Optimizer ────────────────────────────────────────────────────────
+  linkedin: {
+    analyze:   '/linkedin/analyze',
+    parseFile: '/linkedin/parse-file',
+    history:   '/linkedin/history',
+    get:       '/linkedin/:id',
+  },
+
+  // ── Phase-2 Feature Events ────────────────────────────────────────────────────
+  events: {
+    log: '/events',
+  },
 };
 
 

@@ -149,6 +149,7 @@ app.use('/api/jobs/analyze', aiLimiter);
 app.use('/api/applications/start', aiLimiter);
 app.use('/api/email/generate', aiLimiter);
 app.use('/api/linkedin/analyze', aiLimiter);
+app.use('/api/linkedin/parse-file', aiLimiter);
 
 // ─── Routes ───────────────────────────────────────────────────────────────────
 
