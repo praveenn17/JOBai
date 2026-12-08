@@ -154,9 +154,6 @@ app.use('/api/email/generate', aiLimiter);
 app.use('/api/linkedin/analyze', aiLimiter);
 app.use('/api/linkedin/parse-file', aiLimiter);
 app.use('/api/placements/parse', aiLimiter);
-app.use('/api/interview/start', aiLimiter);
-app.use('/api/interview/:sessionId/answer', aiLimiter);
-app.use('/api/interview/:sessionId/finish', aiLimiter);
 
 // ─── Routes ───────────────────────────────────────────────────────────────────
 

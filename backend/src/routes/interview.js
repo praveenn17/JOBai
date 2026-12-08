@@ -10,6 +10,7 @@
  */
 
 const express = require('express');
+const rateLimit = require('express-rate-limit');
 const { v4: uuidv4 } = require('uuid');
 const router = express.Router();
 
@@ -20,7 +21,21 @@ const { generateText } = require('../services/geminiService');
 const { buildUserContext } = require('../utils/buildUserContext');
 const { logFeatureEvent, getLatestSuggestionDecisions } = require('../services/eventLogger');
 
+// Auth MUST run before per-user rate limiting so req.user.id is always populated
 router.use(authMiddleware);
+
+function createInterviewAiLimiter(maxPerHour = 50) {
+  return rateLimit({
+    windowMs: 60 * 60 * 1000, // 1 hour
+    max: maxPerHour,
+    keyGenerator: (req) => `interview_user:${req.user?.id || 'anon'}`,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: 'Interview Coach AI request limit reached (50 per hour). Please wait before making more AI requests.' },
+  });
+}
+
+const interviewAiLimiter = createInterviewAiLimiter(50);
 
 const ALLOWED_LEVELS = new Set(['fresher', 'junior', 'mid']);
 const ALLOWED_FOCUS = new Set(['technical', 'hr', 'behavioral', 'project']);
@@ -158,7 +173,7 @@ function computeCategoryStats(questions, answers) {
 }
 
 // ─── POST /api/interview/start ───────────────────────────────────────────────
-router.post('/start', async (req, res) => {
+router.post('/start', interviewAiLimiter, async (req, res) => {
   try {
     const body = req.body || {};
     const role = typeof body.role === 'string' ? body.role.trim() : '';
@@ -295,7 +310,7 @@ ${projectInstruction}
 });
 
 // ─── POST /api/interview/:sessionId/answer ───────────────────────────────────
-router.post('/:sessionId/answer', async (req, res) => {
+router.post('/:sessionId/answer', interviewAiLimiter, async (req, res) => {
   try {
     const db = getDb();
     const session = db.prepare(
@@ -341,9 +356,16 @@ ${userContext}
 CANDIDATE SUBMITTED ANSWER:
 ${trimmedAnswer}
 
-STRICT EVALUATION RULES:
-1. Score strictly from 0 to 10 (integer or half-point).
-2. If the answer is off-topic, vague filler, jokes, single words, or does not answer the question, give a LOW score (0 to 2) and state clearly in "gaps" that it failed to address the question — NEVER give undeserved praise.
+STRICT EVALUATION RUBRIC (calibrate expectations strictly to candidate level: "${session.level}"):
+- 0: Off-topic, blank filler, jokes, or fails to address the question.
+- 1-3: Very vague, overly generic, or mostly technically wrong.
+- 4-6: Factually correct direction, but shallow (missing clear mechanism, reasoning, or specifics).
+- 7-8: Clear, structured answer backed by a real example or concrete implementation detail appropriate for a ${session.level} candidate.
+- 9-10: Excellent, comprehensive, crisp reasoning with strong depth, edge-case awareness, and real proof for a ${session.level} candidate.
+
+ADDITIONAL RULES:
+1. Score strictly using the 0-10 rubric above calibrated to "${session.level}" (do not expect senior production architecture from a fresher, and do not give >3 to vague hand-waving or >1 to off-topic text).
+2. State clearly in "gaps" what was missing relative to the rubric.
 3. "improved_answer" must rewrite the answer clearly using ONLY true facts from the candidate's profile, resume, and submitted answer. NEVER invent fake employers, metrics, projects, or experience.
 4. Return ONLY valid JSON:
 {
@@ -520,7 +542,7 @@ router.post('/:sessionId/skip', (req, res) => {
 });
 
 // ─── POST /api/interview/:sessionId/finish ───────────────────────────────────
-router.post('/:sessionId/finish', async (req, res) => {
+router.post('/:sessionId/finish', interviewAiLimiter, async (req, res) => {
   try {
     const db = getDb();
     const session = db.prepare(
@@ -730,3 +752,4 @@ router.get('/:id', (req, res) => {
 
 module.exports = router;
 module.exports.computeCategoryStats = computeCategoryStats;
+module.exports.createInterviewAiLimiter = createInterviewAiLimiter;
