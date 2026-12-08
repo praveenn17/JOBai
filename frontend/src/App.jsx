@@ -31,6 +31,7 @@ const ResumeBuilder  = lazy(() => import('./pages/ResumeBuilder'));
 const ResumeAnalyzer = lazy(() => import('./pages/ResumeAnalyzer'));
 const LinkedInOptimizer = lazy(() => import('./pages/LinkedInOptimizer'));
 const PlacementTracker = lazy(() => import('./pages/PlacementTracker'));
+const InterviewCoach = lazy(() => import('./pages/InterviewCoach'));
 
 /**
  * PrivateRoute — guards authenticated routes.
@@ -126,6 +127,7 @@ export default function App() {
                 <Route path="resume-analyzer" element={<ResumeAnalyzer />} />
                 <Route path="linkedin"        element={<LinkedInOptimizer />} />
                 <Route path="placements"      element={<PlacementTracker />} />
+                <Route path="interview"       element={<InterviewCoach />} />
               </Route>
 
               <Route path="*" element={<NotFound />} />

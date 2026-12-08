@@ -7,6 +7,7 @@ import {
   LayoutDashboard, FileText, Crosshair, SendHorizonal, Mail, Compass,
   LogOut, Menu, X, Zap, Settings, Brain, WifiOff, Shield, BarChart2,
   Scissors, CheckCircle, FileOutput, ScanSearch, ChevronLeft, Linkedin, GraduationCap,
+  MessageSquare,
 } from 'lucide-react';
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import useAuthStore from '../store/authStore';
@@ -51,9 +52,10 @@ const NAV_GROUPS = [
   {
     label: 'AI Tools',
     items: [
-      { to: '/linkedin',        icon: Linkedin,    label: 'LinkedIn' },
-      { to: '/feedback',        icon: Brain,       label: 'AI Feedback' },
-      { to: '/limits',          icon: Shield,      label: 'Rate Limits' },
+      { to: '/linkedin',        icon: Linkedin,      label: 'LinkedIn' },
+      { to: '/interview',       icon: MessageSquare, label: 'Interview Coach' },
+      { to: '/feedback',        icon: Brain,         label: 'AI Feedback' },
+      { to: '/limits',          icon: Shield,        label: 'Rate Limits' },
     ],
   },
   {

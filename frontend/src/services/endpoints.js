@@ -183,6 +183,16 @@ export const ENDPOINTS = {
     eligibility: '/placements/:id/eligibility',
     parse:       '/placements/parse',
   },
+
+  // ── Interview Prep Coach ──────────────────────────────────────────────────────
+  interview: {
+    start:    '/interview/start',
+    answer:   '/interview/:sessionId/answer',
+    skip:     '/interview/:sessionId/skip',
+    finish:   '/interview/:sessionId/finish',
+    sessions: '/interview/sessions',
+    get:      '/interview/:id',
+  },
 };
 
 
