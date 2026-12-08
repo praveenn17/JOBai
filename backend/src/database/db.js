@@ -888,6 +888,44 @@ const MIGRATIONS = [
       `);
     },
   },
+  {
+    id: '013_linkedin_and_feature_events',
+    up(d) {
+      d.exec(`
+        -- Phase-2 shared telemetry table for ML feedback loop
+        CREATE TABLE IF NOT EXISTS feature_events (
+          id           TEXT PRIMARY KEY,
+          user_id      TEXT NOT NULL,
+          feature      TEXT NOT NULL,
+          event_type   TEXT NOT NULL,
+          entity_id    TEXT,
+          payload_json TEXT,
+          created_at   DATETIME DEFAULT CURRENT_TIMESTAMP,
+          FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_feature_events_user_feat
+          ON feature_events(user_id, feature, created_at DESC);
+
+        CREATE INDEX IF NOT EXISTS idx_feature_events_entity
+          ON feature_events(user_id, entity_id, created_at DESC);
+
+        -- LinkedIn Profile Optimizer reviews
+        CREATE TABLE IF NOT EXISTS linkedin_reviews (
+          id          TEXT PRIMARY KEY,
+          user_id     TEXT NOT NULL,
+          target_role TEXT,
+          input_json  TEXT NOT NULL,
+          result_json TEXT NOT NULL,
+          created_at  DATETIME DEFAULT CURRENT_TIMESTAMP,
+          FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_linkedin_reviews_user
+          ON linkedin_reviews(user_id, created_at DESC);
+      `);
+    },
+  },
 ];
 
 /**
